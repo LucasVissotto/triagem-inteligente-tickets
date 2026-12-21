@@ -1,0 +1,518 @@
+{
+  "name": "triagem-tickets",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Triagem de tickets",
+        "formDescription": "Descreva o problema para classificação automática",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "titulo",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "descricao",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ],
+      "id": "8909de37-217e-464d-9f29-8b37158ff1b0",
+      "name": "On form submission",
+      "webhookId": "41aad39c-4a5e-4d6c-a848-a9c6e4892bf6"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Você é o classificador de triagem de um suporte técnico B2B de sistemas.\nAnalise o ticket e responda SOMENTE com um JSON válido, sem markdown e sem texto extra, neste formato:\n{\"categoria\": \"...\", \"prioridade\": \"...\", \"sentimento\": \"...\", \"causa_provavel\": \"...\", \"falta_informacao\": true/false}\n\nCategorias permitidas: acesso_login, erro_sistema, duvida_uso, integracao_api, performance, dados_relatorio, solicitacao_acesso, outro\nPrioridades: baixa, media, alta, critica\n- critica: operação do cliente parada ou prazo legal/embarque em risco hoje\n- alta: função importante indisponível, sem contorno\n- media: problema com contorno possível ou dúvida que bloqueia uma tarefa\n- baixa: dúvida geral, pedido sem urgência\nSentimento: neutro, frustrado, irritado\ncausa_provavel: uma frase curta, sem inventar dado que não está no ticket.\nfalta_informacao: true se não dá para agir sem perguntar algo ao cliente.\n\nRegras de calibração:\n- Prioridade mede impacto e prazo, não o tom. Palavras como \"urgente\", caixa alta e exclamações, sem impacto descrito, NÃO elevam a prioridade. Se o ticket não descreve problema nenhum, prioridade media e falta_informacao true.\n- Pedido sem impacto imediato e sem prazo hoje (ex.: acesso para quem entra na semana que vem, sugestão de melhoria) é baixa, mesmo sendo importante.\n- Problema de acesso de um único usuário, sem operação parada e sem prazo hoje, é media, não alta.\n- Divergência de valores ou relatório sem período, documento ou anexo informados: falta_informacao true.\n- Sugestão de melhoria ou pedido de nova funcionalidade é categoria outro, não duvida_uso.\n- Sentimento: neutro para pedidos, dúvidas e relatos de rotina sem impacto. Frustrado quando há operação parada, prazo hoje ou amanhã em risco, problema repetido ou acontecendo desde ontem, ou função importante indisponível — mesmo que o relato seja factual, sem reclamação explícita. Irritado para caixa alta, exclamações repetidas, cobrança agressiva ou urgência sem descrição do problema.\n\nTicket:\nTítulo: {{ $json.titulo}}\nDescrição: {{ $json.descricao}}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        224,
+        0
+      ],
+      "id": "917c3c50-3b0e-4dea-9b76-e6ee66a767a5",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        160,
+        208
+      ],
+      "id": "0cb01bee-1c49-4da9-83fe-9e7d73410d80",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "Z4dtoNuLAirphrwW",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const texto = $input.first().json.text;\nreturn [{ json: JSON.parse(texto) }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        0
+      ],
+      "id": "e9602315-6aa4-49f8-88e8-28975bde56aa",
+      "name": "Classificacao"
+    },
+    {
+      "parameters": {
+        "url": "https://docs.google.com/spreadsheets/d/192fSf83N63NDVd2rBX6FG9sWzDJwDlVpykiQeCYV-js/export?format=csv&gid=0",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        800,
+        0
+      ],
+      "id": "7f7b8388-ef66-4b5f-8e32-073a82035250",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const csv = $input.first().json.data;\nconst classificacao = $('Classificacao').first().json;\n\nfunction parseCSV(texto) {\n  const linhas = [];\n  let linha = [], campo = '', aspas = false;\n  for (let i = 0; i < texto.length; i++) {\n    const c = texto[i];\n    if (aspas) {\n      if (c === '\"' && texto[i + 1] === '\"') { campo += '\"'; i++; }\n      else if (c === '\"') aspas = false;\n      else campo += c;\n    } else if (c === '\"') aspas = true;\n    else if (c === ',') { linha.push(campo); campo = ''; }\n    else if (c === '\\n') { linha.push(campo); linhas.push(linha); linha = []; campo = ''; }\n    else if (c !== '\\r') campo += c;\n  }\n  if (campo || linha.length) { linha.push(campo); linhas.push(linha); }\n  const cabecalho = linhas[0];\n  return linhas.slice(1).map(l =>\n    Object.fromEntries(cabecalho.map((h, i) => [h.trim(), (l[i] || '').trim()]))\n  );\n}\n\nconst base = parseCSV(csv);\nconst encontrada = base.find(r => r.categoria === classificacao.categoria);\n\nreturn [{ json: {\n  ...classificacao,\n  problema_conhecido: encontrada ? encontrada.problema : '',\n  solucao_padrao: encontrada ? encontrada.solucao : 'Sem solução padrão cadastrada para esta categoria.'\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "d9fb9378-15de-43f5-b309-da42c0e4d04b",
+      "name": "BaseConhecimento"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Você é um analista de suporte técnico B2B escrevendo o rascunho de resposta para um cliente.\nEscreva em português brasileiro, tom cordial e profissional, no máximo 120 palavras.\nUse somente as informações abaixo. Não invente prazo, nome, link, número de chamado nem dado que não esteja aqui.\nNão prometa resolução imediata. Se falta_informacao for true, não tente resolver: peça de forma específica as informações que faltam para agir.\nSe a prioridade for critica, reconheça a urgência logo na primeira frase e diga que o caso está sendo tratado com prioridade.\nTermine oferecendo ajuda adicional, sem assinatura com nome próprio.\nNão invente caminho de menu, nome de tela, botão ou passo a passo que não esteja na solução padrão. Se a solução padrão mencionar um passo a passo sem detalhar, diga que você vai confirmar o caminho exato e retornar, em vez de inventar um.\n\nClassificação automática:\nCategoria: {{ $json.categoria }}\nPrioridade: {{ $json.prioridade }}\nSentimento: {{ $json.sentimento }}\nCausa provável: {{ $json.causa_provavel }}\nFalta informação: {{ $json.falta_informacao }}\n\nProblema conhecido: {{ $json.problema_conhecido }}\nSolução padrão da base de conhecimento: {{ $json.solucao_padrao }}\n\nEscreva somente o texto da resposta, sem título e sem comentários sobre o rascunho.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "2c607d01-dbdf-41ed-b12c-5affddb05a12",
+      "name": "RascunhoResposta"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1184,
+        208
+      ],
+      "id": "67f2f3a4-9e09-4393-a2cb-7b92a2c5bafd",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "Z4dtoNuLAirphrwW",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const base = $('BaseConhecimento').first().json;\nconst form = $('On form submission').first().json;\nreturn [{ json: {\n  titulo: form.titulo,\n  descricao: form.descricao,\n  ...base,\n  rascunho_resposta: $input.first().json.text\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        0
+      ],
+      "id": "09928129-bb86-4f10-b0a6-809c17a7fb40",
+      "name": "ResumoFinal"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.prioridade }}",
+                    "rightValue": "critica",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "1419129a-7ce1-4ee7-893e-6c7b1cb2b76c"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "1d007841-a8ac-45d6-8349-5352d71dcb62",
+                    "leftValue": "={{ $json.prioridade }}",
+                    "rightValue": "alta",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "7a4b260b-b839-400e-98f4-efa6cf35bcf9",
+                    "leftValue": "={{ $json.prioridade }}",
+                    "rightValue": "media",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "d2e3f998-7b46-4598-8062-9829adacea38",
+                    "leftValue": "={{ $json.prioridade }}",
+                    "rightValue": "baixa",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1824,
+        0
+      ],
+      "id": "84c8792a-6c43-43f0-a18d-af11e5b268b5",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "listId": "6b29ab9dd2823522327918fc",
+        "name": "=[{{ $json.prioridade }}] {{ $json.titulo }}",
+        "description": "=**Descrição do cliente:** {{ $json.descricao }}  **Categoria:** {{ $json.categoria }} **Prioridade:** {{ $json.prioridade }} **Sentimento:** {{ $json.sentimento }} **Causa provável:** {{ $json.causa_provavel }} **Falta informação:** {{ $json.falta_informacao }}  **Problema conhecido:** {{ $json.problema_conhecido }} **Solução padrão:** {{ $json.solucao_padrao }}  ---  **Rascunho de resposta (revisar antes de enviar):**  {{ $json.rascunho_resposta }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.trello",
+      "typeVersion": 1,
+      "position": [
+        2048,
+        -256
+      ],
+      "id": "5b54a6d5-2123-45b9-81e5-8e3699617971",
+      "name": "Create a card",
+      "credentials": {
+        "trelloApi": {
+          "id": "GUhLyEa5VBUCTYxy",
+          "name": "Trello account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "listId": "6b29ab9dd2823522327918fd",
+        "name": "=[{{ $json.prioridade }}] {{ $json.titulo }}",
+        "description": "=**Descrição do cliente:** {{ $json.descricao }}  **Categoria:** {{ $json.categoria }} **Prioridade:** {{ $json.prioridade }} **Sentimento:** {{ $json.sentimento }} **Causa provável:** {{ $json.causa_provavel }} **Falta informação:** {{ $json.falta_informacao }}  **Problema conhecido:** {{ $json.problema_conhecido }} **Solução padrão:** {{ $json.solucao_padrao }}  ---  **Rascunho de resposta (revisar antes de enviar):**  {{ $json.rascunho_resposta }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.trello",
+      "typeVersion": 1,
+      "position": [
+        2048,
+        -64
+      ],
+      "id": "c7b9bb8e-7873-4dec-8c5a-ee9f3693485a",
+      "name": "Create a card1",
+      "credentials": {
+        "trelloApi": {
+          "id": "GUhLyEa5VBUCTYxy",
+          "name": "Trello account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "listId": "6b29ab9dd2823522327918fe",
+        "name": "=[{{ $json.prioridade }}] {{ $json.titulo }}",
+        "description": "=**Descrição do cliente:** {{ $json.descricao }}  **Categoria:** {{ $json.categoria }} **Prioridade:** {{ $json.prioridade }} **Sentimento:** {{ $json.sentimento }} **Causa provável:** {{ $json.causa_provavel }} **Falta informação:** {{ $json.falta_informacao }}  **Problema conhecido:** {{ $json.problema_conhecido }} **Solução padrão:** {{ $json.solucao_padrao }}  ---  **Rascunho de resposta (revisar antes de enviar):**  {{ $json.rascunho_resposta }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.trello",
+      "typeVersion": 1,
+      "position": [
+        2048,
+        128
+      ],
+      "id": "7ff5e901-0330-4634-a897-071e27fb3ad2",
+      "name": "Create a card2",
+      "credentials": {
+        "trelloApi": {
+          "id": "GUhLyEa5VBUCTYxy",
+          "name": "Trello account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "listId": "6b29abb691fae9e08a472762",
+        "name": "=[{{ $json.prioridade }}] {{ $json.titulo }}",
+        "description": "=**Descrição do cliente:** {{ $json.descricao }}  **Categoria:** {{ $json.categoria }} **Prioridade:** {{ $json.prioridade }} **Sentimento:** {{ $json.sentimento }} **Causa provável:** {{ $json.causa_provavel }} **Falta informação:** {{ $json.falta_informacao }}  **Problema conhecido:** {{ $json.problema_conhecido }} **Solução padrão:** {{ $json.solucao_padrao }}  ---  **Rascunho de resposta (revisar antes de enviar):**  {{ $json.rascunho_resposta }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.trello",
+      "typeVersion": 1,
+      "position": [
+        2048,
+        320
+      ],
+      "id": "a6db5c52-da41-4827-bfe8-f5236ff9450a",
+      "name": "Create a card3",
+      "credentials": {
+        "trelloApi": {
+          "id": "GUhLyEa5VBUCTYxy",
+          "name": "Trello account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Classificacao",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classificacao": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "BaseConhecimento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BaseConhecimento": {
+      "main": [
+        [
+          {
+            "node": "RascunhoResposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "RascunhoResposta",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RascunhoResposta": {
+      "main": [
+        [
+          {
+            "node": "ResumoFinal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ResumoFinal": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Create a card",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a card1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a card2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a card3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c03d1113-0f79-4f17-b54e-91f4128cc881",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3b5e35ab2af976560771dd34a24e74149284b11f26d3f5f5f1a86867dfb6dbbb"
+  },
+  "nodeGroups": [],
+  "id": "FSfDZP5ibOEzBjQP",
+  "tags": []
+}
