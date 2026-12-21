@@ -12,6 +12,12 @@ Construído a partir da minha experiência com suporte técnico B2B: a parte rep
 4. **Rascunho de resposta** — segundo LLM escreve a resposta ao cliente usando classificação + solução padrão, sem inventar prazo ou dado; se falta informação, pede os dados em vez de tentar resolver.
 5. **Roteamento** — Switch por prioridade cria o card no Trello na lista correspondente (Critica, Alta, Media, Baixa), com classificação, solução padrão e rascunho na descrição.
 
+![Fluxo no n8n](docs/fluxo-n8n.jpg)
+
+![Quadro do Trello](docs/quadro-trello.jpg)
+
+![Card gerado no Trello](docs/card-trello.jpg)
+
 ## Avaliação do classificador
 
 O prompt foi avaliado com 10 tickets fictícios com gabarito, em três versões. Cada erro virou uma regra explícita de calibração e a mesma bateria foi reexecutada.
