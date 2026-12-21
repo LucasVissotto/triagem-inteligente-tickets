@@ -1,0 +1,132 @@
+# Avaliação — Sessão 1 da triagem inteligente de tickets
+
+Data: 21/12/2026. Ambiente: n8n Community local (Docker Desktop + WSL 2), workflow `triagem-tickets`: formulário (titulo/descricao) → Basic LLM Chain → OpenAI Chat Model (gpt-4o-mini). Prompt de classificação v1 do kit da sessão 1. 10 tickets fictícios rodados pelo formulário, ~300 tokens por classificação.
+
+## Resultados (esperado → modelo)
+
+| # | Ticket | Categoria esperada → modelo | Prioridade esperada → modelo | Sentimento esperado → modelo | falta_informacao esperado → modelo |
+|---|---|---|---|---|---|
+| 1 | Não consigo entrar no sistema | acesso_login → acesso_login ✓ | media → alta ✗ | neutro → frustrado ✗ | false → false ✓ |
+| 2 | Erro ao gerar relatório | dados_relatorio → dados_relatorio ✓ | alta → alta ✓ | frustrado → frustrado ✓ | false → false ✓ |
+| 3 | Como cadastro um novo usuário? | duvida_uso → duvida_uso ✓ | baixa → baixa ✓ | neutro → neutro ✓ | false → false ✓ |
+| 4 | Integração parou | integracao_api → integracao_api ✓ | critica → critica ✓ | irritado → irritado ✓ | false → false ✓ |
+| 5 | Sistema lento | performance → performance ✓ | media → media ✓ | frustrado → neutro ✗ | false → false ✓ |
+| 6 | Acesso para novo analista | solicitacao_acesso → solicitacao_acesso ✓ | baixa → media ✗ | neutro → neutro ✓ | false → false ✓ |
+| 7 | Valor divergente | dados_relatorio → dados_relatorio ✓ | media → media ✓ | neutro → neutro ✓ | true → false ✗ |
+| 8 | Urgente!!! (sem problema descrito) | outro → outro ✓ | media → critica ✗ | irritado → irritado ✓ | true → true ✓ |
+| 9 | Documento não transmite (embarque hoje) | erro_sistema → erro_sistema ✓ | critica → critica ✓ | frustrado → frustrado ✓ | false → false ✓ |
+| 10 | Sugestão de filtro | outro → duvida_uso ✗ | baixa → baixa ✓ | neutro → neutro ✓ | false → false ✓ |
+
+## Placar da v1
+
+- Categoria: 9/10
+- Prioridade: 7/10
+- Sentimento: 8/10
+- falta_informacao: 9/10
+- JSON válido e somente JSON: 10/10
+
+## Achados
+
+1. **Prioridade superestimada**: os 3 erros de prioridade (tickets 1, 6 e 8) foram todos para cima. O modelo trata "importante" e tom urgente como urgência operacional.
+2. **Tom ≠ impacto**: ticket 8 ("URGENTE!!!", sem problema descrito) virou critica; ticket 9 (embarque hoje) também critica — o modelo não distinguiu urgência no tom de impacto com prazo.
+3. **falta_informacao subestimado**: ticket 7 (divergência sem período nem anexos) veio false; deveria ser true.
+4. **Sugestão ≠ dúvida**: ticket 10 (pedido de melhoria) foi classificado duvida_uso; o esperado era outro.
+
+## Regras candidatas para o prompt v2 (sessão 5)
+
+- Prioridade mede impacto e prazo, não tom: urgência escrita ("urgente", caixa alta, exclamações) sem impacto descrito não eleva a prioridade; sem problema descrito, prioridade media e falta_informacao true.
+- Pedido sem impacto imediato e sem prazo hoje (ex.: acesso para quem entra na semana que vem) é baixa, mesmo sendo importante.
+- Divergência de valores/relatório sem período, documento ou anexo informados: falta_informacao true.
+- Sugestão de melhoria ou nova funcionalidade é categoria outro, não duvida_uso.
+- Sentimento: frustrado exige sinal no texto (reclamação, repetição, prazo apertado); relato factual é neutro mesmo quando o problema é sério.
+# Prompt de classificação v2 — triagem de tickets
+
+Criado em 21/12/2026, na sessão 5. É o prompt v1 mais o bloco "Regras de calibração", com uma regra para cada erro medido na avaliação da sessão 1 (`avaliacao-sessao1-triagem-tickets-lucas.md`): prioridade superestimada (tickets 1, 6, 8), tom urgente confundido com impacto (8), falta_informacao subestimado (7), sugestão classificada como dúvida (10) e sentimento sem sinal no texto (1, 5).
+
+```
+Você é o classificador de triagem de um suporte técnico B2B de sistemas.
+Analise o ticket e responda SOMENTE com um JSON válido, sem markdown e sem texto extra, neste formato:
+{"categoria": "...", "prioridade": "...", "sentimento": "...", "causa_provavel": "...", "falta_informacao": true/false}
+
+Categorias permitidas: acesso_login, erro_sistema, duvida_uso, integracao_api, performance, dados_relatorio, solicitacao_acesso, outro
+Prioridades: baixa, media, alta, critica
+- critica: operação do cliente parada ou prazo legal/embarque em risco hoje
+- alta: função importante indisponível, sem contorno
+- media: problema com contorno possível ou dúvida que bloqueia uma tarefa
+- baixa: dúvida geral, pedido sem urgência
+Sentimento: neutro, frustrado, irritado
+causa_provavel: uma frase curta, sem inventar dado que não está no ticket.
+falta_informacao: true se não dá para agir sem perguntar algo ao cliente.
+
+Regras de calibração:
+- Prioridade mede impacto e prazo, não o tom. Palavras como "urgente", caixa alta e exclamações, sem impacto descrito, NÃO elevam a prioridade. Se o ticket não descreve problema nenhum, prioridade media e falta_informacao true.
+- Pedido sem impacto imediato e sem prazo hoje (ex.: acesso para quem entra na semana que vem, sugestão de melhoria) é baixa, mesmo sendo importante.
+- Problema de acesso de um único usuário, sem operação parada e sem prazo hoje, é media, não alta.
+- Divergência de valores ou relatório sem período, documento ou anexo informados: falta_informacao true.
+- Sugestão de melhoria ou pedido de nova funcionalidade é categoria outro, não duvida_uso.
+- Sentimento frustrado exige sinal no texto: reclamação, repetição do problema ou prazo apertado. Relato factual de problema, mesmo sério, é neutro. Irritado é para cobrança agressiva, caixa alta ou urgência sem descrição.
+
+Ticket:
+Título: {{ $json.titulo}}
+Descrição: {{ $json.descricao}}
+```
+
+## Avaliação v1 vs v2
+
+Reexecução dos mesmos 10 tickets fictícios da sessão 1, iniciada em 21/12/2026 à noite, com os nós Trello ativos (cards criados nas listas por prioridade). Resultados parciais registrados conforme Lucas roda:
+
+| # | Ticket | v2: categoria / prioridade / sentimento / falta_informacao | vs gabarito |
+|---|---|---|---|
+| 1 | Não consigo entrar no sistema | acesso_login / media / neutro / false | 4/4 ✓ (v1 errava prioridade e sentimento) |
+| 2 | Erro ao gerar relatório | dados_relatorio / alta / neutro / false | 3/4 — sentimento neutro, gabarito frustrado (v1 acertava); a regra nova de sentimento pode ter apertado demais aqui |
+
+Faltam os tickets 3 a 10. Os decisivos são 6 (esperado baixa), 7 (falta_informacao true), 8 (media, não critica) e 10 (categoria outro, baixa).
+
+## Resultado final da bateria v2 (21/12/2026)
+
+| Campo | v1 | v2 |
+|---|---|---|
+| Categoria | 9/10 | **10/10** |
+| Prioridade | 7/10 | **10/10** |
+| Sentimento | 8/10 | 5/10 |
+| falta_informacao | 9/10 | **10/10** |
+| JSON válido | 10/10 | 10/10 |
+| Total de campos | 33/40 | **35/40** |
+
+Resultados v2 por ticket (categoria/prioridade/sentimento/falta_informacao):
+1. acesso_login/media/neutro/false — perfeito (v1 errava prioridade e sentimento)
+2. dados_relatorio/alta/neutro/false — sentimento esperado frustrado (v1 acertava)
+3. duvida_uso/baixa/neutro/false — perfeito
+4. integracao_api/critica/neutro/false — sentimento esperado irritado (v1 acertava)
+5. performance/media/neutro/false — sentimento esperado frustrado (v1 também errava)
+6. solicitacao_acesso/baixa/neutro/false — perfeito (v1 errava prioridade)
+7. dados_relatorio/media/neutro/true — perfeito (v1 errava falta_informacao)
+8. outro/media/neutro/true — prioridade corrigida de critica para media; sentimento esperado irritado (v1 acertava)
+9. erro_sistema/critica/neutro/false — sentimento esperado frustrado (v1 acertava)
+10. outro/baixa/neutro/false — perfeito (v1 errava categoria)
+
+### Leitura
+
+- As regras de calibração corrigiram **todos** os erros de categoria, prioridade e falta_informacao. Prioridade — o campo que decide a fila e a lista do Trello — foi de 7/10 para 10/10, sem quebrar as críticas verdadeiras (tickets 4 e 9 continuaram critica).
+- A regra de sentimento **regrediu**: ao exigir sinal explícito de frustração, empurrou para neutro os tickets 2, 4, 8 e 9, que a v1 acertava. Trade-off mensurável de calibração.
+- Achado no rascunho (ticket 3): o segundo LLM inventou um caminho de menu ("Configurações → Usuários → Adicionar Novo Usuário") que não estava na base de conhecimento.
+
+### Ajustes candidatos para a v2.1
+
+- Sentimento: frustrado também quando há operação parada, prazo apertado/estourando ou problema repetido, mesmo em relato factual; irritado para caixa alta, cobrança agressiva ou urgência sem descrição; neutro para pedidos e dúvidas de rotina.
+- Rascunho de resposta: não inventar caminho de menu, tela ou botão que não esteja na solução padrão; se não estiver, dizer que vai confirmar o passo a passo.
+
+## Ajuste v2.1 (21/12/2026, mesma noite)
+
+Duas trocas de regra: sentimento passa a considerar a situação (operação parada, prazo hoje/amanhã, problema desde ontem = frustrado mesmo em relato factual; caixa alta/exclamações/urgência sem descrição = irritado; rotina = neutro) e o rascunho ganha regra anti-invenção (não inventar caminho de menu/tela/botão fora da solução padrão).
+
+Reteste dos 7 tickets afetados, com cards ativos:
+- Ticket 2 (relatório): sentimento frustrado ✓ (recuperado), alta mantida
+- Ticket 4 (integração): sentimento frustrado (gabarito irritado; saiu do neutro), critica mantida
+- Ticket 9 (documento): sentimento frustrado ✓, critica mantida
+- Ticket 3 (cadastro): neutro/baixa mantidos; rascunho não inventou caminho de menu, disse que vai verificar e retornar ✓
+- Ticket 1 (senha): neutro/media mantidos ✓, mas falta_informacao veio true (gabarito false) — variação do modelo entre rodadas; o mesmo ticket já produziu os dois valores
+- Ticket 5 (sistema lento): sentimento continuou neutro (gabarito frustrado)
+- Ticket 8 (URGENTE!!!): sentimento continuou neutro (gabarito irritado); prioridade media e falta_informacao true corretos
+
+Leitura: sentimento estimado em 7–8/10 na v2.1, contra 5/10 na v2 e 8/10 na v1, sem regredir categoria/prioridade. Com modelo probabilístico, reportar taxa e variação entre rodadas, não perfeição.

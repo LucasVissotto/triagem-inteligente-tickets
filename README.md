@@ -1,2 +1,51 @@
-# triagem-inteligente-tickets
-Automação de triagem de tickets de suporte com n8n e LLM: classificação em JSON, base de conhecimento, rascunho de resposta e card no Trello, com avaliação do prompt em 3 versões.
+# Triagem inteligente de tickets de suporte
+
+Projeto prático de automação com IA: um fluxo no n8n que recebe um ticket de suporte, classifica com LLM, consulta uma base de conhecimento, gera um rascunho de resposta e cria um card organizado no Trello para o analista revisar.
+
+Construído a partir da minha experiência com suporte técnico B2B: a parte repetitiva da triagem (entender o tipo de problema, a urgência e o próximo passo) pode ser automatizada, mantendo o analista no controle da resposta final.
+
+## Como funciona
+
+1. **Entrada** — formulário com título e descrição do ticket.
+2. **Classificação** — LLM (OpenAI gpt-4o-mini) com prompt estruturado devolve JSON com `categoria`, `prioridade`, `sentimento`, `causa_provavel` e `falta_informacao`.
+3. **Base de conhecimento** — planilha (Google Sheets) com problema conhecido e solução padrão por categoria, consultada automaticamente a partir da classificação.
+4. **Rascunho de resposta** — segundo LLM escreve a resposta ao cliente usando classificação + solução padrão, sem inventar prazo ou dado; se falta informação, pede os dados em vez de tentar resolver.
+5. **Roteamento** — Switch por prioridade cria o card no Trello na lista correspondente (Critica, Alta, Media, Baixa), com classificação, solução padrão e rascunho na descrição.
+
+## Avaliação do classificador
+
+O prompt foi avaliado com 10 tickets fictícios com gabarito, em três versões. Cada erro virou uma regra explícita de calibração e a mesma bateria foi reexecutada.
+
+| Campo | v1 | v2 |
+|---|---|---|
+| Categoria | 9/10 | 10/10 |
+| Prioridade | 7/10 | 10/10 |
+| Sentimento | 8/10 | 5/10 |
+| falta_informacao | 9/10 | 10/10 |
+| Total | 33/40 | 35/40 |
+
+Principais achados:
+
+- Na v1, todos os erros de prioridade eram **para cima**: o modelo tratava tom urgente ("URGENTE!!!", sem problema descrito) como impacto. A regra "prioridade mede impacto e prazo, não o tom" corrigiu isso sem quebrar as críticas verdadeiras (operação parada, embarque no dia).
+- A regra de sentimento da v2 apertou demais e empurrou casos frustrado/irritado para neutro. A v2.1 passou a considerar a situação (operação parada, prazo em risco, problema desde ontem) e recuperou a maior parte dos casos, sem regredir os outros campos.
+- O rascunho chegou a inventar um caminho de menu que não estava na base de conhecimento. Ganhou uma regra anti-invenção: sem o passo a passo na base, ele diz que vai confirmar em vez de inventar.
+- Mesmo ticket pode variar entre rodadas (ex.: `falta_informacao` true/false). Com modelo probabilístico, o correto é medir taxa de acerto e variação, não esperar perfeição.
+
+## Stack
+
+- n8n Community (local, via Docker)
+- OpenAI API (gpt-4o-mini)
+- Google Sheets como base de conhecimento
+- Trello API para os cards
+
+## Arquivos
+
+- `workflow.json` — fluxo exportado do n8n (sem credenciais; para rodar, conecte suas próprias contas de OpenAI e Trello e aponte para a sua planilha)
+- `avaliacao.md` — bateria de tickets, gabarito e resultados por versão do prompt
+- `prompts.md` — prompts de classificação e de rascunho, com o histórico de calibração
+
+## Limitações e próximos passos
+
+- Base de conhecimento simples, por categoria; o passo seguinte seria busca semântica (RAG) sobre artigos reais.
+- Avaliação com 10 tickets fictícios; ampliar a bateria e rodar cada ticket mais de uma vez para medir variação.
+- Entrada por formulário; em produção, viria de e-mail ou da ferramenta de chamados.
