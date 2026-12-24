@@ -150,3 +150,29 @@ Nó `LogPlanilha` em paralelo com o Switch, após o ResumoFinal: POST para Apps 
 ### Redação de dados sensíveis (23/12/2026)
 
 O PreFiltro passou a mascarar e-mail, CPF, CNPJ e telefone (`[email]`, `[cpf]`, `[cnpj]`, `[telefone]`) antes de qualquer chamada ao LLM; card e log também recebem só o texto limpo. Validado com ticket fictício contendo os três dados.
+
+### Confiança + lista Revisar (23/12/2026)
+
+O classificador passou a devolver também `confianca` (0 a 1). Como o modelo se declara confiante demais em ticket vago, a garantia é determinística no nó `Classificacao`: se `falta_informacao` é true **ou** a descrição é curta, a confiança tem teto de 0.5. No Switch, a primeira regra é `confianca < 0.6` → card na lista **Revisar** do Trello, antes das regras de prioridade: classificação incerta não entra na fila como se fosse certeza. Validado com ticket vago (“Problema” / “Não está funcionando direito aqui.”) → card `[revisar] Problema`.
+
+## Bateria de 30 tickets (23/12/2026)
+
+Avaliação ampliada de 10 para 30 tickets fictícios com gabarito (os 10 originais + 20 novos, incluindo casos de Comércio Exterior como DUIMP e Portal Único, e armadilhas como ticket vago, sugestão de melhoria e prazo sem impacto). Método automatizado: nó Webhook como segunda entrada do fluxo e script PowerShell (`scripts/rodar-bateria-30.ps1`) disparando os 30 tickets um a um; o resultado foi lido do log em planilha e comparado ao gabarito campo a campo.
+
+| Campo | Acerto |
+|---|---|
+| Categoria | 27/30 |
+| Prioridade | 26/30 |
+| Sentimento | 27/30 |
+| falta_informacao | 29/30 |
+| **Total** | **109/120 (90,8%)** |
+
+Erros principais:
+
+- **Relatório vazio** foi o pior caso: alta/frustrado/false contra gabarito media/neutro/true — o modelo tratou como urgência e não pediu o período.
+- **Webservice lento**: performance/alta em vez de integracao_api/media.
+- **Sistema fora do ar**: acesso_login em vez de erro_sistema (prioridade critica certa).
+- **Cadastro de usuário**: solicitacao_acesso em vez de duvida_uso (caso discutível; o gabarito poderia ceder).
+- Prioridade um degrau acima do gabarito em **Usuário bloqueado** e **Tela branca**.
+
+Leitura: 90,8% em amostra 3x maior que a bateria original, com o campo mais crítico para a operação (falta_informacao, que decide se dá para agir) em 29/30. Os erros restantes são de fronteira entre categorias vizinhas e de um degrau de prioridade, não de inversão (nenhuma crítica verdadeira virou baixa, nem ticket vago virou critica).

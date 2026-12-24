@@ -72,3 +72,24 @@ Como usar os sinais na prioridade:
 - tom_urgente true com impacto baixo: ignore o tom, prioridade media e falta_informacao true se não há problema descrito.
 - Se os sinais conflitarem com o texto do ticket, confie no texto.
 ```
+
+## v8 — confiança e roteamento para revisão (23/12/2026)
+
+O prompt de classificação passou a pedir também o campo `confianca`:
+
+```
+{"categoria": "...", "prioridade": "...", "sentimento": "...", "causa_provavel": "...", "falta_informacao": true/false, "confianca": 0.0}
+...
+confianca: número de 0 a 1 indicando o quanto você tem certeza da classificação. Ticket vago, ambíguo ou sem descrição: abaixo de 0.6.
+```
+
+Na prática o modelo se declara confiante demais em ticket vago (devolveu 0.7–0.9 para “Não está funcionando direito aqui”), então a garantia é determinística no nó `Classificacao`, igual ao sentimento por regra:
+
+```javascript
+let confianca = (typeof dados.confianca === 'number' && dados.confianca >= 0 && dados.confianca <= 1) ? dados.confianca : 0.5;
+if (falta || sinais.descricao_curta) confianca = Math.min(confianca, 0.5);
+```
+
+No Switch, a primeira regra (antes das de prioridade) é `confianca < 0.6` → lista **Revisar** do Trello. Classificação incerta vai para revisão humana em vez de entrar na fila como certeza.
+
+O `PreFiltro` também passou a aceitar as duas entradas do fluxo: formulário (`titulo`/`descricao` diretos) e webhook (dentro de `body`), o que permitiu automatizar a bateria de avaliação com o script `scripts/rodar-bateria-30.ps1`.

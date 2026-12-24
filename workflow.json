@@ -24,7 +24,7 @@
       "typeVersion": 2.8,
       "position": [
         0,
-        256
+        224
       ],
       "id": "d265e811-050b-4c29-9d0c-a83c0be139a1",
       "name": "On form submission",
@@ -33,7 +33,7 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=Você é o classificador de triagem de um suporte técnico B2B de sistemas.\nAnalise o ticket e responda SOMENTE com um JSON válido, sem markdown e sem texto extra, neste formato:\n{\"categoria\": \"...\", \"prioridade\": \"...\", \"sentimento\": \"...\", \"causa_provavel\": \"...\", \"falta_informacao\": true/false}\n\nCategorias permitidas: acesso_login, erro_sistema, duvida_uso, integracao_api, performance, dados_relatorio, solicitacao_acesso, outro\nPrioridades: baixa, media, alta, critica\n- critica: operação do cliente parada ou prazo legal/embarque em risco hoje\n- alta: função importante indisponível, sem contorno\n- media: problema com contorno possível ou dúvida que bloqueia uma tarefa\n- baixa: dúvida geral, pedido sem urgência\nSentimento: neutro, frustrado, irritado\ncausa_provavel: uma frase curta, sem inventar dado que não está no ticket.\nfalta_informacao: true se não dá para agir sem perguntar algo ao cliente.\n\nRegras de calibração:\n- Prioridade mede impacto e prazo, não o tom. Palavras como \"urgente\", caixa alta e exclamações, sem impacto descrito, NÃO elevam a prioridade. Se o ticket não descreve problema nenhum, prioridade media e falta_informacao true.\n- Pedido sem impacto imediato e sem prazo hoje (ex.: acesso para quem entra na semana que vem, sugestão de melhoria) é baixa, mesmo sendo importante.\n- Problema de acesso de um único usuário, sem operação parada e sem prazo hoje, é media, não alta.\n- Divergência de valores ou relatório sem período, documento ou anexo informados: falta_informacao true.\n- Sugestão de melhoria ou pedido de nova funcionalidade é categoria outro, não duvida_uso.\n- Sentimento: neutro para pedidos, dúvidas e relatos de rotina sem impacto. Frustrado quando há operação parada, prazo hoje ou amanhã em risco, problema repetido ou acontecendo desde ontem, ou função importante indisponível — mesmo que o relato seja factual, sem reclamação explícita. Irritado para caixa alta, exclamações repetidas, cobrança agressiva ou urgência sem descrição do problema.\n\nSinais do pré-filtro determinístico (regras fixas, sem IA):\n- impacto: {{ $json.sinais.impacto }}\n- prazo: {{ $json.sinais.prazo }}\n- tom_urgente: {{ $json.sinais.tom_urgente }}\n- descricao_curta: {{ $json.sinais.descricao_curta }}\n\nComo usar os sinais na prioridade:\n- critica SOMENTE se impacto alto E prazo hoje. Impacto alto sem prazo hoje é alta, não critica.\n- Prazo hoje ou curto SEM impacto alto não vira critica sozinho: no máximo alta, e só se houver função importante indisponível.\n- tom_urgente true com impacto baixo: ignore o tom, prioridade media e falta_informacao true se não há problema descrito.\n- descricao_curta true reforça falta_informacao true quando não dá para agir.\n- Se os sinais conflitarem com o texto do ticket, confie no texto e use os sinais só como apoio.\n\nTicket:\nTítulo: {{ $json.titulo}}\nDescrição: {{ $json.descricao}}",
+        "text": "=Você é o classificador de triagem de um suporte técnico B2B de sistemas.\nAnalise o ticket e responda SOMENTE com um JSON válido, sem markdown e sem texto extra, neste formato:\n{\"categoria\": \"...\", \"prioridade\": \"...\", \"sentimento\": \"...\", \"causa_provavel\": \"...\", \"falta_informacao\": true/false, \"confianca\": 0.0}\n\nCategorias permitidas: acesso_login, erro_sistema, duvida_uso, integracao_api, performance, dados_relatorio, solicitacao_acesso, outro\nPrioridades: baixa, media, alta, critica\n- critica: operação do cliente parada ou prazo legal/embarque em risco hoje\n- alta: função importante indisponível, sem contorno\n- media: problema com contorno possível ou dúvida que bloqueia uma tarefa\n- baixa: dúvida geral, pedido sem urgência\nSentimento: neutro, frustrado, irritado\ncausa_provavel: uma frase curta, sem inventar dado que não está no ticket.\nfalta_informacao: true se não dá para agir sem perguntar algo ao cliente.\nconfianca: número de 0 a 1 indicando o quanto você tem certeza da classificação. Ticket vago, ambíguo ou sem descrição: abaixo de 0.6.\n\nRegras de calibração:\n- Prioridade mede impacto e prazo, não o tom. Palavras como \"urgente\", caixa alta e exclamações, sem impacto descrito, NÃO elevam a prioridade. Se o ticket não descreve problema nenhum, prioridade media e falta_informacao true.\n- Pedido sem impacto imediato e sem prazo hoje (ex.: acesso para quem entra na semana que vem, sugestão de melhoria) é baixa, mesmo sendo importante.\n- Problema de acesso de um único usuário, sem operação parada e sem prazo hoje, é media, não alta.\n- Divergência de valores ou relatório sem período, documento ou anexo informados: falta_informacao true.\n- Sugestão de melhoria ou pedido de nova funcionalidade é categoria outro, não duvida_uso.\n- Sentimento: neutro para pedidos, dúvidas e relatos de rotina sem impacto. Frustrado quando há operação parada, prazo hoje ou amanhã em risco, problema repetido ou acontecendo desde ontem, ou função importante indisponível — mesmo que o relato seja factual, sem reclamação explícita. Irritado para caixa alta, exclamações repetidas, cobrança agressiva ou urgência sem descrição do problema.\n\nSinais do pré-filtro determinístico (regras fixas, sem IA):\n- impacto: {{ $json.sinais.impacto }}\n- prazo: {{ $json.sinais.prazo }}\n- tom_urgente: {{ $json.sinais.tom_urgente }}\n- descricao_curta: {{ $json.sinais.descricao_curta }}\n\nComo usar os sinais na prioridade:\n- critica SOMENTE se impacto alto E prazo hoje. Impacto alto sem prazo hoje é alta, não critica.\n- Prazo hoje ou curto SEM impacto alto não vira critica sozinho: no máximo alta, e só se houver função importante indisponível.\n- tom_urgente true com impacto baixo: ignore o tom, prioridade media e falta_informacao true se não há problema descrito.\n- descricao_curta true reforça falta_informacao true quando não dá para agir.\n- Se os sinais conflitarem com o texto do ticket, confie no texto e use os sinais só como apoio.\n\nTicket:\nTítulo: {{ $json.titulo}}\nDescrição: {{ $json.descricao}}",
         "batching": {}
       },
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
@@ -63,17 +63,11 @@
         464
       ],
       "id": "59338868-a0b9-4ae7-b0f1-410f09a5974e",
-      "name": "OpenAI Chat Model",
-      "credentials": {
-        "openAiApi": {
-          "id": "Z4dtoNuLAirphrwW",
-          "name": "OpenAI account"
-        }
-      }
+      "name": "OpenAI Chat Model"
     },
     {
       "parameters": {
-        "jsCode": "const bruto = ($input.first().json.text || '').toString();\n\n// Extrai o primeiro bloco {...} mesmo se vier texto extra ou markdown\nlet dados = {};\ntry {\n  const inicio = bruto.indexOf('{');\n  const fim = bruto.lastIndexOf('}');\n  dados = JSON.parse(bruto.slice(inicio, fim + 1));\n} catch (e) {\n  dados = {};\n}\n\nconst categorias = ['acesso_login','erro_sistema','duvida_uso','integracao_api','performance','dados_relatorio','solicitacao_acesso','outro'];\nconst prioridades = ['baixa','media','alta','critica'];\nconst sentimentos = ['neutro','frustrado','irritado'];\n\n// Valores inválidos ou ausentes caem num padrão seguro, sem quebrar o fluxo\nconst categoria = categorias.includes(dados.categoria) ? dados.categoria : 'outro';\nconst prioridade = prioridades.includes(dados.prioridade) ? dados.prioridade : 'media';\nlet sentimento = sentimentos.includes(dados.sentimento) ? dados.sentimento : 'neutro';\nconst causa = (dados.causa_provavel || 'não identificada').toString();\nconst falta = typeof dados.falta_informacao === 'boolean' ? dados.falta_informacao : true;\n\n// Sentimento por regra: tom urgente + descrição curta = irritado,\n// sem depender do modelo (era o erro que sobrava no ticket 8)\nconst sinais = $('PreFiltro').first().json.sinais || {};\nif (sinais.tom_urgente && sinais.impacto === 'baixo') {\n  sentimento = 'irritado';\n}\n\nreturn [{\n  json: {\n    categoria,\n    prioridade,\n    sentimento,\n    causa_provavel: causa,\n    falta_informacao: falta\n  }\n}];"
+        "jsCode": "const bruto = ($input.first().json.text || '').toString();\n\nlet dados = {};\ntry {\n  const inicio = bruto.indexOf('{');\n  const fim = bruto.lastIndexOf('}');\n  dados = JSON.parse(bruto.slice(inicio, fim + 1));\n} catch (e) {\n  dados = {};\n}\n\nconst categorias = ['acesso_login','erro_sistema','duvida_uso','integracao_api','performance','dados_relatorio','solicitacao_acesso','outro'];\nconst prioridades = ['baixa','media','alta','critica'];\nconst sentimentos = ['neutro','frustrado','irritado'];\n\nconst categoria = categorias.includes(dados.categoria) ? dados.categoria : 'outro';\nconst prioridade = prioridades.includes(dados.prioridade) ? dados.prioridade : 'media';\nlet sentimento = sentimentos.includes(dados.sentimento) ? dados.sentimento : 'neutro';\nconst causa = (dados.causa_provavel || 'não identificada').toString();\nconst falta = typeof dados.falta_informacao === 'boolean' ? dados.falta_informacao : true;\n\nconst sinais = $('PreFiltro').first().json.sinais || {};\n\n// Confiança: valida e aplica teto quando o ticket é vago,\n// independente do que o modelo declarar\nlet confianca = (typeof dados.confianca === 'number' && dados.confianca >= 0 && dados.confianca <= 1) ? dados.confianca : 0.5;\nif (falta || sinais.descricao_curta) confianca = Math.min(confianca, 0.5);\n\n// Sentimento por regra: tom urgente + impacto baixo = irritado\nif (sinais.tom_urgente && sinais.impacto === 'baixo') {\n  sentimento = 'irritado';\n}\n\nreturn [{\n  json: {\n    categoria,\n    prioridade,\n    sentimento,\n    causa_provavel: causa,\n    falta_informacao: falta,\n    confianca\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -150,17 +144,11 @@
         464
       ],
       "id": "d57dd71d-5165-45fe-b904-3f7c542f60b3",
-      "name": "OpenAI Chat Model1",
-      "credentials": {
-        "openAiApi": {
-          "id": "Z4dtoNuLAirphrwW",
-          "name": "OpenAI account"
-        }
-      }
+      "name": "OpenAI Chat Model1"
     },
     {
       "parameters": {
-        "jsCode": "const base = $('BaseConhecimento').first().json;\nconst form = $('On form submission').first().json;\nreturn [{ json: {\n  titulo: form.titulo,\n  descricao: form.descricao,\n  ...base,\n  rascunho_resposta: $input.first().json.text\n}}];"
+        "jsCode": "const base = $('BaseConhecimento').first().json;\nconst limpo = $('PreFiltro').first().json;\n\nreturn [{\n  json: {\n    titulo: limpo.titulo,\n    descricao: limpo.descricao,\n    ...base,\n    confianca: $('Classificacao').first().json.confianca,\n    rascunho_resposta: $input.first().json.text\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -175,6 +163,28 @@
       "parameters": {
         "rules": {
           "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "d0be38b7-6037-4ddc-afb1-d80f5c1b671c",
+                    "leftValue": "={{ $json.confianca }}",
+                    "rightValue": 0.6,
+                    "operator": {
+                      "type": "number",
+                      "operation": "lt"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
             {
               "conditions": {
                 "options": {
@@ -293,13 +303,7 @@
         0
       ],
       "id": "c30c56f0-030c-4731-b36c-39182d9691f5",
-      "name": "Create a card",
-      "credentials": {
-        "trelloApi": {
-          "id": "GUhLyEa5VBUCTYxy",
-          "name": "Trello account"
-        }
-      }
+      "name": "Create a card"
     },
     {
       "parameters": {
@@ -315,13 +319,7 @@
         192
       ],
       "id": "95d56247-7977-43e5-b803-d9aac77cdfb1",
-      "name": "Create a card1",
-      "credentials": {
-        "trelloApi": {
-          "id": "GUhLyEa5VBUCTYxy",
-          "name": "Trello account"
-        }
-      }
+      "name": "Create a card1"
     },
     {
       "parameters": {
@@ -337,13 +335,7 @@
         384
       ],
       "id": "b976bcb5-1ca2-4c3d-9fa0-811c62faea31",
-      "name": "Create a card2",
-      "credentials": {
-        "trelloApi": {
-          "id": "GUhLyEa5VBUCTYxy",
-          "name": "Trello account"
-        }
-      }
+      "name": "Create a card2"
     },
     {
       "parameters": {
@@ -359,17 +351,11 @@
         576
       ],
       "id": "a9f710a6-dba4-4521-b7c7-9f93fae32f70",
-      "name": "Create a card3",
-      "credentials": {
-        "trelloApi": {
-          "id": "GUhLyEa5VBUCTYxy",
-          "name": "Trello account"
-        }
-      }
+      "name": "Create a card3"
     },
     {
       "parameters": {
-        "jsCode": "const titulo = ($json.titulo || '').toString();\nconst descricao = ($json.descricao || '').toString();\nconst texto = (titulo + ' ' + descricao).toLowerCase();\n\n// IMPACTO: o que parou / quem está bloqueado\nconst impactoAlto = /(operação parada|operacao parada|parou|parada|ninguém consegue|ninguem consegue|todos|integração parou|integracao parou|não transmite|nao transmite|bloqueado|sem acesso)/.test(texto);\nconst impactoMedio = /(erro|falha|lento|demora|não consigo|nao consigo|divergente|não bate|nao bate)/.test(texto);\n\n// PRAZO: quando vence\nconst prazoHoje = /(hoje|agora|às \\d|as \\d|embarque|daqui a|urgente hoje)/.test(texto);\nconst prazoCurto = /(amanhã|amanha|reunião|reuniao|segunda|prazo)/.test(texto);\n\n// TOM: urgência só na escrita, sem impacto descrito\nconst tomUrgente = /(urgente|!!!|ajuda agora)/.test(texto);\nconst descricaoCurta = descricao.trim().length < 30;\n\n// Redação de dados sensíveis: nada disso vai para o LLM nem para o card\nfunction limpar(texto) {\n  return texto\n    .replace(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g, '[email]')\n    .replace(/\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}/g, '[cpf]')\n    .replace(/\\d{2}\\.\\d{3}\\.\\d{3}\\/\\d{4}-\\d{2}/g, '[cnpj]')\n    .replace(/\\(?\\d{2}\\)?\\s?9?\\d{4}[- ]\\d{4}/g, '[telefone]');\n}\nconst tituloLimpo = limpar(titulo);\nconst descricaoLimpa = limpar(descricao);\n\nreturn [{\n  json: {\n    titulo: tituloLimpo,\n    descricao: descricaoLimpa,\n    sinais: {\n      impacto: impactoAlto ? 'alto' : (impactoMedio ? 'medio' : 'baixo'),\n      prazo: prazoHoje ? 'hoje' : (prazoCurto ? 'curto' : 'sem_prazo'),\n      tom_urgente: tomUrgente,\n      descricao_curta: descricaoCurta\n    }\n  }\n}];"
+        "jsCode": "const entrada = $json.body || $json;\nconst titulo = (entrada.titulo || '').toString();\nconst descricao = (entrada.descricao || '').toString();\nconst texto = (titulo + ' ' + descricao).toLowerCase();\n\n// IMPACTO: o que parou / quem está bloqueado\nconst impactoAlto = /(operação parada|operacao parada|parou|parada|ninguém consegue|ninguem consegue|todos|integração parou|integracao parou|não transmite|nao transmite|bloqueado|sem acesso)/.test(texto);\nconst impactoMedio = /(erro|falha|lento|demora|não consigo|nao consigo|divergente|não bate|nao bate)/.test(texto);\n\n// PRAZO: quando vence\nconst prazoHoje = /(hoje|agora|às \\d|as \\d|embarque|daqui a|urgente hoje)/.test(texto);\nconst prazoCurto = /(amanhã|amanha|reunião|reuniao|segunda|prazo)/.test(texto);\n\n// TOM: urgência só na escrita, sem impacto descrito\nconst tomUrgente = /(urgente|!!!|ajuda agora)/.test(texto);\nconst descricaoCurta = descricao.trim().length < 40;\n\n// Redação de dados sensíveis: nada disso vai para o LLM nem para o card\nfunction limpar(texto) {\n  return texto\n    .replace(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g, '[email]')\n    .replace(/\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}/g, '[cpf]')\n    .replace(/\\d{2}\\.\\d{3}\\.\\d{3}\\/\\d{4}-\\d{2}/g, '[cnpj]')\n    .replace(/\\(?\\d{2}\\)?\\s?9?\\d{4}[- ]\\d{4}/g, '[telefone]');\n}\nconst tituloLimpo = limpar(titulo);\nconst descricaoLimpa = limpar(descricao);\n\nreturn [{\n  json: {\n    titulo: tituloLimpo,\n    descricao: descricaoLimpa,\n    sinais: {\n      impacto: impactoAlto ? 'alto' : (impactoMedio ? 'medio' : 'baixo'),\n      prazo: prazoHoje ? 'hoje' : (prazoCurto ? 'curto' : 'sem_prazo'),\n      tom_urgente: tomUrgente,\n      descricao_curta: descricaoCurta\n    }\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -398,6 +384,38 @@
       "id": "1d0ea5c5-993c-403d-b195-0a70342b4ed4",
       "name": "LogPlanilha",
       "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "listId": "6b2c73399c7ea5e28acdf608",
+        "name": "=[revisar] {{ $json.titulo }}",
+        "description": "=**Descrição do cliente:** {{ $json.descricao }}  **Categoria:** {{ $json.categoria }} **Prioridade:** {{ $json.prioridade }} **Sentimento:** {{ $json.sentimento }} **Causa provável:** {{ $json.causa_provavel }} **Falta informação:** {{ $json.falta_informacao }}  **Problema conhecido:** {{ $json.problema_conhecido }} **Solução padrão:** {{ $json.solucao_padrao }}  ---  **Rascunho de resposta (revisar antes de enviar):**  {{ $json.rascunho_resposta }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.trello",
+      "typeVersion": 1,
+      "position": [
+        2224,
+        816
+      ],
+      "id": "a6964b65-482d-4f08-8d2e-a34066b4663a",
+      "name": "Create a card4"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "triagem",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        352
+      ],
+      "id": "419236b6-344c-4dd7-bc00-77d81d22a7b5",
+      "name": "Webhook",
+      "webhookId": "6b36d87f-2509-43e8-84ef-042a5bbfa5ac"
     }
   ],
   "pinData": {},
@@ -510,6 +528,13 @@
       "main": [
         [
           {
+            "node": "Create a card4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "Create a card",
             "type": "main",
             "index": 0
@@ -548,6 +573,11 @@
           }
         ]
       ]
+    },
+    "Webhook": {
+      "main": [
+        []
+      ]
     }
   },
   "active": true,
@@ -555,7 +585,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "6b174ff3-60f3-45f4-b7ce-2346cc7d4885",
+  "versionId": "50d76a38-7ed8-466d-97b8-09f6ff34dec2",
   "meta": {
     "instanceId": "3b5e35ab2af976560771dd34a24e74149284b11f26d3f5f5f1a86867dfb6dbbb"
   },
