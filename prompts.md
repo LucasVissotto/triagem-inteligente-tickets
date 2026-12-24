@@ -57,3 +57,18 @@ Solução padrão da base de conhecimento: {{ $json.solucao_padrao }}
 
 Escreva somente o texto da resposta, sem título e sem comentários sobre o rascunho.
 ```
+## Bloco v3 — sinais do pré-filtro (23/12/2026)
+
+```
+Sinais do pré-filtro determinístico (regras fixas, sem IA):
+- impacto: {{ $json.sinais.impacto }}
+- prazo: {{ $json.sinais.prazo }}
+- tom_urgente: {{ $json.sinais.tom_urgente }}
+- descricao_curta: {{ $json.sinais.descricao_curta }}
+
+Como usar os sinais na prioridade:
+- critica SOMENTE se impacto alto E prazo hoje. Impacto alto sem prazo hoje é alta, não critica.
+- Prazo hoje ou curto SEM impacto alto não vira critica sozinho.
+- tom_urgente true com impacto baixo: ignore o tom, prioridade media e falta_informacao true se não há problema descrito.
+- Se os sinais conflitarem com o texto do ticket, confie no texto.
+```

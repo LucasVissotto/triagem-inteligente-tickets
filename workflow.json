@@ -24,25 +24,25 @@
       "typeVersion": 2.8,
       "position": [
         0,
-        0
+        256
       ],
-      "id": "8909de37-217e-464d-9f29-8b37158ff1b0",
+      "id": "d265e811-050b-4c29-9d0c-a83c0be139a1",
       "name": "On form submission",
-      "webhookId": "41aad39c-4a5e-4d6c-a848-a9c6e4892bf6"
+      "webhookId": "88ef65df-d32e-4627-a855-8e0053c3e8a6"
     },
     {
       "parameters": {
         "promptType": "define",
-        "text": "=Você é o classificador de triagem de um suporte técnico B2B de sistemas.\nAnalise o ticket e responda SOMENTE com um JSON válido, sem markdown e sem texto extra, neste formato:\n{\"categoria\": \"...\", \"prioridade\": \"...\", \"sentimento\": \"...\", \"causa_provavel\": \"...\", \"falta_informacao\": true/false}\n\nCategorias permitidas: acesso_login, erro_sistema, duvida_uso, integracao_api, performance, dados_relatorio, solicitacao_acesso, outro\nPrioridades: baixa, media, alta, critica\n- critica: operação do cliente parada ou prazo legal/embarque em risco hoje\n- alta: função importante indisponível, sem contorno\n- media: problema com contorno possível ou dúvida que bloqueia uma tarefa\n- baixa: dúvida geral, pedido sem urgência\nSentimento: neutro, frustrado, irritado\ncausa_provavel: uma frase curta, sem inventar dado que não está no ticket.\nfalta_informacao: true se não dá para agir sem perguntar algo ao cliente.\n\nRegras de calibração:\n- Prioridade mede impacto e prazo, não o tom. Palavras como \"urgente\", caixa alta e exclamações, sem impacto descrito, NÃO elevam a prioridade. Se o ticket não descreve problema nenhum, prioridade media e falta_informacao true.\n- Pedido sem impacto imediato e sem prazo hoje (ex.: acesso para quem entra na semana que vem, sugestão de melhoria) é baixa, mesmo sendo importante.\n- Problema de acesso de um único usuário, sem operação parada e sem prazo hoje, é media, não alta.\n- Divergência de valores ou relatório sem período, documento ou anexo informados: falta_informacao true.\n- Sugestão de melhoria ou pedido de nova funcionalidade é categoria outro, não duvida_uso.\n- Sentimento: neutro para pedidos, dúvidas e relatos de rotina sem impacto. Frustrado quando há operação parada, prazo hoje ou amanhã em risco, problema repetido ou acontecendo desde ontem, ou função importante indisponível — mesmo que o relato seja factual, sem reclamação explícita. Irritado para caixa alta, exclamações repetidas, cobrança agressiva ou urgência sem descrição do problema.\n\nTicket:\nTítulo: {{ $json.titulo}}\nDescrição: {{ $json.descricao}}",
+        "text": "=Você é o classificador de triagem de um suporte técnico B2B de sistemas.\nAnalise o ticket e responda SOMENTE com um JSON válido, sem markdown e sem texto extra, neste formato:\n{\"categoria\": \"...\", \"prioridade\": \"...\", \"sentimento\": \"...\", \"causa_provavel\": \"...\", \"falta_informacao\": true/false}\n\nCategorias permitidas: acesso_login, erro_sistema, duvida_uso, integracao_api, performance, dados_relatorio, solicitacao_acesso, outro\nPrioridades: baixa, media, alta, critica\n- critica: operação do cliente parada ou prazo legal/embarque em risco hoje\n- alta: função importante indisponível, sem contorno\n- media: problema com contorno possível ou dúvida que bloqueia uma tarefa\n- baixa: dúvida geral, pedido sem urgência\nSentimento: neutro, frustrado, irritado\ncausa_provavel: uma frase curta, sem inventar dado que não está no ticket.\nfalta_informacao: true se não dá para agir sem perguntar algo ao cliente.\n\nRegras de calibração:\n- Prioridade mede impacto e prazo, não o tom. Palavras como \"urgente\", caixa alta e exclamações, sem impacto descrito, NÃO elevam a prioridade. Se o ticket não descreve problema nenhum, prioridade media e falta_informacao true.\n- Pedido sem impacto imediato e sem prazo hoje (ex.: acesso para quem entra na semana que vem, sugestão de melhoria) é baixa, mesmo sendo importante.\n- Problema de acesso de um único usuário, sem operação parada e sem prazo hoje, é media, não alta.\n- Divergência de valores ou relatório sem período, documento ou anexo informados: falta_informacao true.\n- Sugestão de melhoria ou pedido de nova funcionalidade é categoria outro, não duvida_uso.\n- Sentimento: neutro para pedidos, dúvidas e relatos de rotina sem impacto. Frustrado quando há operação parada, prazo hoje ou amanhã em risco, problema repetido ou acontecendo desde ontem, ou função importante indisponível — mesmo que o relato seja factual, sem reclamação explícita. Irritado para caixa alta, exclamações repetidas, cobrança agressiva ou urgência sem descrição do problema.\n\nSinais do pré-filtro determinístico (regras fixas, sem IA):\n- impacto: {{ $json.sinais.impacto }}\n- prazo: {{ $json.sinais.prazo }}\n- tom_urgente: {{ $json.sinais.tom_urgente }}\n- descricao_curta: {{ $json.sinais.descricao_curta }}\n\nComo usar os sinais na prioridade:\n- critica SOMENTE se impacto alto E prazo hoje. Impacto alto sem prazo hoje é alta, não critica.\n- Prazo hoje ou curto SEM impacto alto não vira critica sozinho: no máximo alta, e só se houver função importante indisponível.\n- tom_urgente true com impacto baixo: ignore o tom, prioridade media e falta_informacao true se não há problema descrito.\n- descricao_curta true reforça falta_informacao true quando não dá para agir.\n- Se os sinais conflitarem com o texto do ticket, confie no texto e use os sinais só como apoio.\n\nTicket:\nTítulo: {{ $json.titulo}}\nDescrição: {{ $json.descricao}}",
         "batching": {}
       },
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        224,
-        0
+        448,
+        256
       ],
-      "id": "917c3c50-3b0e-4dea-9b76-e6ee66a767a5",
+      "id": "2b087ce4-03c8-413c-ae2e-f6ec7a04c86b",
       "name": "Basic LLM Chain"
     },
     {
@@ -59,10 +59,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        160,
-        208
+        384,
+        464
       ],
-      "id": "0cb01bee-1c49-4da9-83fe-9e7d73410d80",
+      "id": "59338868-a0b9-4ae7-b0f1-410f09a5974e",
       "name": "OpenAI Chat Model",
       "credentials": {
         "openAiApi": {
@@ -78,10 +78,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        576,
-        0
+        800,
+        256
       ],
-      "id": "e9602315-6aa4-49f8-88e8-28975bde56aa",
+      "id": "cfdaa8b0-94b4-4ba4-91b4-a745daebff1d",
       "name": "Classificacao"
     },
     {
@@ -98,10 +98,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        800,
-        0
+        1024,
+        256
       ],
-      "id": "7f7b8388-ef66-4b5f-8e32-073a82035250",
+      "id": "b232db27-d079-4f04-b7c1-fae3dd35a23c",
       "name": "HTTP Request"
     },
     {
@@ -111,10 +111,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1024,
-        0
+        1248,
+        256
       ],
-      "id": "d9fb9378-15de-43f5-b309-da42c0e4d04b",
+      "id": "df77fc96-acfa-49ba-a9f6-e1b79e3ad6d4",
       "name": "BaseConhecimento"
     },
     {
@@ -126,10 +126,10 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        1248,
-        0
+        1472,
+        256
       ],
-      "id": "2c607d01-dbdf-41ed-b12c-5affddb05a12",
+      "id": "f7eefb05-70cf-4edb-a796-a30f048c4ca1",
       "name": "RascunhoResposta"
     },
     {
@@ -146,10 +146,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        1184,
-        208
+        1408,
+        464
       ],
-      "id": "67f2f3a4-9e09-4393-a2cb-7b92a2c5bafd",
+      "id": "d57dd71d-5165-45fe-b904-3f7c542f60b3",
       "name": "OpenAI Chat Model1",
       "credentials": {
         "openAiApi": {
@@ -165,10 +165,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1600,
-        0
+        1824,
+        256
       ],
-      "id": "09928129-bb86-4f10-b0a6-809c17a7fb40",
+      "id": "9af3d23c-4e6c-4f90-b302-9e27894a5764",
       "name": "ResumoFinal"
     },
     {
@@ -273,10 +273,10 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.5,
       "position": [
-        1824,
-        0
+        2048,
+        256
       ],
-      "id": "84c8792a-6c43-43f0-a18d-af11e5b268b5",
+      "id": "aa0b1e7d-e8af-4d88-8241-156259cef504",
       "name": "Switch"
     },
     {
@@ -289,10 +289,10 @@
       "type": "n8n-nodes-base.trello",
       "typeVersion": 1,
       "position": [
-        2048,
-        -256
+        2272,
+        0
       ],
-      "id": "5b54a6d5-2123-45b9-81e5-8e3699617971",
+      "id": "c30c56f0-030c-4731-b36c-39182d9691f5",
       "name": "Create a card",
       "credentials": {
         "trelloApi": {
@@ -311,10 +311,10 @@
       "type": "n8n-nodes-base.trello",
       "typeVersion": 1,
       "position": [
-        2048,
-        -64
+        2272,
+        192
       ],
-      "id": "c7b9bb8e-7873-4dec-8c5a-ee9f3693485a",
+      "id": "95d56247-7977-43e5-b803-d9aac77cdfb1",
       "name": "Create a card1",
       "credentials": {
         "trelloApi": {
@@ -333,10 +333,10 @@
       "type": "n8n-nodes-base.trello",
       "typeVersion": 1,
       "position": [
-        2048,
-        128
+        2272,
+        384
       ],
-      "id": "7ff5e901-0330-4634-a897-071e27fb3ad2",
+      "id": "b976bcb5-1ca2-4c3d-9fa0-811c62faea31",
       "name": "Create a card2",
       "credentials": {
         "trelloApi": {
@@ -355,10 +355,10 @@
       "type": "n8n-nodes-base.trello",
       "typeVersion": 1,
       "position": [
-        2048,
-        320
+        2272,
+        576
       ],
-      "id": "a6db5c52-da41-4827-bfe8-f5236ff9450a",
+      "id": "a9f710a6-dba4-4521-b7c7-9f93fae32f70",
       "name": "Create a card3",
       "credentials": {
         "trelloApi": {
@@ -366,6 +366,19 @@
           "name": "Trello account"
         }
       }
+    },
+    {
+      "parameters": {
+        "jsCode": "const titulo = ($json.titulo || '').toString();\nconst descricao = ($json.descricao || '').toString();\nconst texto = (titulo + ' ' + descricao).toLowerCase();\n\n// IMPACTO: o que parou / quem está bloqueado\nconst impactoAlto = /(operação parada|operacao parada|parou|parada|ninguém consegue|ninguem consegue|todos|integração parou|integracao parou|não transmite|nao transmite|bloqueado|sem acesso)/.test(texto);\nconst impactoMedio = /(erro|falha|lento|demora|não consigo|nao consigo|divergente|não bate|nao bate)/.test(texto);\n\n// PRAZO: quando vence\nconst prazoHoje = /(hoje|agora|às \\d|as \\d|embarque|daqui a|urgente hoje)/.test(texto);\nconst prazoCurto = /(amanhã|amanha|reunião|reuniao|segunda|prazo)/.test(texto);\n\n// TOM: urgência só na escrita, sem impacto descrito\nconst tomUrgente = /(urgente|!!!|ajuda agora)/.test(texto);\nconst descricaoCurta = descricao.trim().length < 30;\n\nreturn [{\n  json: {\n    titulo,\n    descricao,\n    sinais: {\n      impacto: impactoAlto ? 'alto' : (impactoMedio ? 'medio' : 'baixo'),\n      prazo: prazoHoje ? 'hoje' : (prazoCurto ? 'curto' : 'sem_prazo'),\n      tom_urgente: tomUrgente,\n      descricao_curta: descricaoCurta\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        256
+      ],
+      "id": "73a6cebf-1310-4836-af44-e2f9f0a5b515",
+      "name": "PreFiltro"
     }
   ],
   "pinData": {},
@@ -374,7 +387,7 @@
       "main": [
         [
           {
-            "node": "Basic LLM Chain",
+            "node": "PreFiltro",
             "type": "main",
             "index": 0
           }
@@ -500,6 +513,17 @@
           }
         ]
       ]
+    },
+    "PreFiltro": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -507,12 +531,11 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "c03d1113-0f79-4f17-b54e-91f4128cc881",
+  "versionId": "3c535c76-b73d-4002-8c04-045aa0ba5ef4",
   "meta": {
-    "templateCredsSetupCompleted": true,
     "instanceId": "3b5e35ab2af976560771dd34a24e74149284b11f26d3f5f5f1a86867dfb6dbbb"
   },
   "nodeGroups": [],
-  "id": "FSfDZP5ibOEzBjQP",
+  "id": "P96dToq3WKzfmnXN",
   "tags": []
 }

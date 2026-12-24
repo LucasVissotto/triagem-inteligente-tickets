@@ -57,3 +57,6 @@ Principais achados:
 - Base de conhecimento simples, por categoria; o passo seguinte seria busca semântica (RAG) sobre artigos reais.
 - Avaliação com 10 tickets fictícios; ampliar a bateria e rodar cada ticket mais de uma vez para medir variação.
 - Entrada por formulário; em produção, viria de e-mail ou da ferramenta de chamados.
+## Atualização v3 (23/12/2026) — pré-filtro determinístico
+
+Entre o formulário e o classificador entrou um nó Code `PreFiltro` que extrai, por regras fixas e sem IA, sinais de **impacto** (alto/medio/baixo) e **prazo** (hoje/curto/sem_prazo), além de tom urgente e descrição curta. O prompt do classificador usa esses sinais separando impacto de prazo: **critica somente com impacto alto e prazo hoje**; impacto alto sem prazo hoje é alta; urgência só no tom, sem impacto descrito, não eleva a prioridade. Validado nos dois casos decisivos da bateria: documento com embarque hoje → critica; “URGENTE!!!” sem descrição → media.

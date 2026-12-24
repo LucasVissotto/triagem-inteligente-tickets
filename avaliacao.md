@@ -130,3 +130,11 @@ Reteste dos 7 tickets afetados, com cards ativos:
 - Ticket 8 (URGENTE!!!): sentimento continuou neutro (gabarito irritado); prioridade media e falta_informacao true corretos
 
 Leitura: sentimento estimado em 7–8/10 na v2.1, contra 5/10 na v2 e 8/10 na v1, sem regredir categoria/prioridade. Com modelo probabilístico, reportar taxa e variação entre rodadas, não perfeição.
+
+## v3 — pré-filtro determinístico (23/12/2026)
+
+Nó Code `PreFiltro` entre o formulário e o classificador, extraindo sinais por regras fixas: impacto (alto/medio/baixo), prazo (hoje/curto/sem_prazo), tom_urgente e descricao_curta. O prompt passou a receber os sinais: critica somente com impacto alto E prazo hoje; impacto alto sem prazo hoje é alta; prazo sem impacto alto não vira critica; tom urgente com impacto baixo é ignorado.
+
+Teste dirigido nos dois casos decisivos:
+- Ticket 9 (documento, embarque hoje): impacto alto + prazo hoje → erro_sistema/critica/frustrado/false (4/4).
+- Ticket 8 (URGENTE!!! sem descrição): outro/media/neutro/true — prioridade segurada, sem inflar para critica.
