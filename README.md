@@ -105,3 +105,33 @@ Cada ticket classificado também é gravado em planilha Google Sheets via Apps S
 
 *Log da bateria v10, agora com a coluna de confiança ao lado da classificação e dos sinais do pré-filtro.*
 
+## Atualização v11 (24/12/2026) — feedback, dashboard, RAG, dedup semântica, SLA e bateria de 50
+
+- **Loop de feedback**: workflow separado `correcao-feedback` (`workflow-correcao-feedback.json`) com formulário para o analista registrar correções de classificação (campo, valor do modelo, valor correto, observação). As correções caem na aba `correcoes` da planilha de log, via o mesmo Apps Script — é a matéria-prima para a próxima rodada de calibração do prompt, com erro real em vez de só bateria sintética.
+- **Dashboard**: aba `dashboard` na planilha de log com total de tickets, confiança média, % para revisão, % com falta de informação, correções registradas e contagens por categoria, prioridade e sentimento. Na publicação da v11: **326 tickets logados, confiança média 0,78, 24,8% para revisão, 20,2% com falta de informação**.
+- **RAG na base de conhecimento**: em vez de uma solução padrão por categoria, o ticket e os itens da base são vetorizados com embeddings (`text-embedding-3-small`) e os **3 trechos mais relevantes** (similaridade de cosseno) vão para o prompt do rascunho, com a similaridade registrada no card. Se a chamada de embeddings falhar, cai para a busca antiga por categoria — o ticket nunca fica sem rascunho por causa do RAG.
+- **Deduplicação semântica**: o embedding do ticket novo é comparado com os últimos 100 tickets (memória do workflow). Similaridade ≥ **0,80** marca possível duplicado: o card nasce na lista **Revisar**, com o título do ticket parecido e a similaridade — nunca descartado em silêncio, diferente do Remove Duplicates de texto igual. Validado com paráfrase de DUIMP rejeitada: similaridade 0,87, card marcado para revisão. (O limiar inicial de 0,92 não disparava em paráfrase; 0,80 foi calibrado no teste.)
+- **SLA e roteamento**: cada card agora traz a **equipe responsável** (por categoria) e o **SLA de primeira resposta** (critica 1h, alta 4h, media 24h, baixa 72h) com o prazo calculado.
+- **Fallback validado**: em 24/12/2026 o fallback do LLM foi testado de verdade — modelo trocado por um nome inválido, ticket enviado pelo webhook, card criado na lista Revisar com confiança 0,4 e causa "classificação por regra (LLM indisponível)". Nenhum ticket perdido com a IA fora.
+- **Bateria de 50 tickets**: 30 originais + 20 novos de Comércio Exterior, com gabarito prévio (`scripts/rodar-bateria-50.ps1`). Prompt v10: **181/200 campos (90,5%)**; após corrigir os padrões de erro novos, prompt v11: **194/200 (97%)** — categoria 50/50, prioridade 46/50, sentimento 48/50, falta_informacao 50/50. Detalhes em `avaliacao.md`.
+- **Infra**: `docker-compose.yml` para subir o n8n sem o comando gigante, reaproveitando o volume `n8n_data`. Versão em inglês completa em `README.en.md`.
+
+Série de resultados: 33/40 → 35/40 (10 tickets) · 109/120 (90,8%) → 112/120 (93,3%) → 112/120 (93,3%) (30 tickets) · 181/200 (90,5%) → **194/200 (97%)** (50 tickets).
+
+![Dashboard da triagem na planilha de log](docs/dashboard-v11.jpg)
+
+*Dashboard v11: 326 tickets, confiança média 0,78, 24,8% para revisão, contagens por categoria, prioridade e sentimento.*
+
+![Card gerado pelo fallback determinístico](docs/card-fallback-v11.jpg)
+
+*Fallback validado: com o LLM indisponível, o card nasce na Revisar com confiança 0,4, equipe de triagem e SLA — nenhum ticket perdido.*
+
+![Card de possível duplicado semântico](docs/card-duplicado-semantico.jpg)
+
+*Dedup semântica: ticket parecido com um anterior vai para a Revisar marcado como possível duplicado, com a similaridade — nunca descartado em silêncio.*
+
+![Log da bateria de 50 tickets, parte 1](docs/log-bateria-50-v11-1.jpg)
+
+![Log da bateria de 50 tickets, parte 2](docs/log-bateria-50-v11-2.jpg)
+
+*Log da bateria de 50 com o prompt v11: 194/200 campos (97%).*

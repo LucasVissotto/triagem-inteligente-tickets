@@ -1,649 +1,718 @@
 {
- "name": "triagem-tickets",
- "nodes": [
-  {
-   "parameters": {
-    "formTitle": "Triagem de tickets",
-    "formDescription": "Descreva o problema para classificação automática",
-    "formFields": {
-     "values": [
-      {
-       "fieldLabel": "titulo",
-       "requiredField": true
+  "name": "triagem-tickets",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Triagem de tickets",
+        "formDescription": "Descreva o problema para classificação automática",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "titulo",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "descricao",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
       },
-      {
-       "fieldLabel": "descricao",
-       "fieldType": "textarea",
-       "requiredField": true
-      }
-     ]
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        -128,
+        64
+      ],
+      "id": "a7ac0ee1-838b-4917-818f-1f4b8ffe0820",
+      "name": "On form submission",
+      "webhookId": "70783142-3952-4556-be14-b59c1632cabd"
     },
-    "options": {}
-   },
-   "type": "n8n-nodes-base.formTrigger",
-   "typeVersion": 2.8,
-   "position": [
-    -128,
-    64
-   ],
-   "id": "a7ac0ee1-838b-4917-818f-1f4b8ffe0820",
-   "name": "On form submission",
-   "webhookId": "70783142-3952-4556-be14-b59c1632cabd"
-  },
-  {
-   "parameters": {
-    "promptType": "define",
-    "text": "=Você é o classificador de triagem de um suporte técnico B2B de sistemas.\nAnalise o ticket e responda SOMENTE com um JSON válido, sem markdown e sem texto extra, neste formato:\n{\"categoria\": \"...\", \"prioridade\": \"...\", \"sentimento\": \"...\", \"causa_provavel\": \"...\", \"falta_informacao\": true/false, \"confianca\": 0.0}\n\nCategorias permitidas: acesso_login, erro_sistema, duvida_uso, integracao_api, performance, dados_relatorio, solicitacao_acesso, outro\nPrioridades: baixa, media, alta, critica\n- critica: operação do cliente parada ou prazo legal/embarque em risco hoje\n- alta: função importante indisponível, sem contorno\n- media: problema com contorno possível ou dúvida que bloqueia uma tarefa\n- baixa: dúvida geral, pedido sem urgência\nSentimento: neutro, frustrado, irritado\ncausa_provavel: uma frase curta, sem inventar dado que não está no ticket.\nfalta_informacao: true se não dá para agir sem perguntar algo ao cliente.\nconfianca: número de 0 a 1 indicando o quanto você tem certeza da classificação. Ticket vago, ambíguo ou sem descrição: abaixo de 0.6.\n\nRegras de calibração:\n- Prioridade mede impacto e prazo, não o tom. Palavras como \"urgente\", caixa alta e exclamações, sem impacto descrito, NÃO elevam a prioridade. Se o ticket não descreve problema nenhum, prioridade media e falta_informacao true.\n- Pedido sem impacto imediato e sem prazo hoje (ex.: acesso para quem entra na semana que vem, sugestão de melhoria) é baixa, mesmo sendo importante.\n- Problema de acesso de um único usuário, sem operação parada e sem prazo hoje, é media, não alta.\n- Divergência de valores ou relatório sem período, documento ou anexo informados: falta_informacao true. Se o ticket menciona anexo, print ou documento enviado, falta_informacao false.\n- Relatório vazio ou sem dados, sem período informado: dados_relatorio, media, neutro, falta_informacao true. Não é alta nem frustrado sem impacto ou prazo descritos.\n- Lentidão em API, webservice ou integração é integracao_api, não performance. Performance é lentidão de tela/consulta do usuário final, inclusive lentidão geral do sistema para toda a equipe.\n- Lentidão ou tela em branco afetando um único usuário, sem operação parada e sem prazo hoje, é media, não alta.\n- Sistema fora do ar ou indisponível para vários usuários é erro_sistema, não acesso_login. Acesso_login é problema de credencial de um usuário.\n- DUIMP, declaração ou documento de Comércio Exterior rejeitado ou com erro de validação é erro_sistema.\n- Pergunta de onde fica ou como usar uma tela é duvida_uso, mesmo envolvendo cadastro ou acesso.\n- Sugestão de melhoria ou pedido de nova funcionalidade é categoria outro, não duvida_uso.\n- Sentimento: neutro para pedidos, dúvidas e relatos de rotina sem impacto. Frustrado quando há operação parada, prazo hoje ou amanhã em risco, problema repetido ou acontecendo desde ontem, função importante indisponível, usuário bloqueado ou sem conseguir trabalhar, ou outra pessoa bloqueada com prazo hoje — mesmo que o relato seja factual, sem reclamação explícita. Irritado para caixa alta, exclamações repetidas, cobrança agressiva ou urgência sem descrição do problema.\n\nSinais do pré-filtro determinístico (regras fixas, sem IA):\n- impacto: {{ $json.sinais.impacto }}\n- prazo: {{ $json.sinais.prazo }}\n- tom_urgente: {{ $json.sinais.tom_urgente }}\n- descricao_curta: {{ $json.sinais.descricao_curta }}\n\nComo usar os sinais na prioridade:\n- critica SOMENTE se impacto alto E prazo hoje. Impacto alto sem prazo hoje é alta, não critica.\n- Prazo hoje ou curto SEM impacto alto não vira critica sozinho: no máximo alta, e só se houver função importante indisponível.\n- tom_urgente true com impacto baixo: ignore o tom, prioridade media e falta_informacao true se não há problema descrito.\n- descricao_curta true reforça falta_informacao true quando não dá para agir.\n- Se os sinais conflitarem com o texto do ticket, confie no texto e use os sinais só como apoio.\n\nTicket:\nTítulo: {{ $json.titulo}}\nDescrição: {{ $json.descricao}}",
-    "batching": {}
-   },
-   "type": "@n8n/n8n-nodes-langchain.chainLlm",
-   "typeVersion": 1.9,
-   "position": [
-    448,
-    256
-   ],
-   "id": "2ee705c1-a2ea-4ea2-91a2-5473790331e0",
-   "name": "Basic LLM Chain",
-   "onError": "continueErrorOutput"
-  },
-  {
-   "parameters": {
-    "model": {
-     "__rl": true,
-     "value": "gpt-4o-mini",
-     "mode": "list",
-     "cachedResultName": "gpt-4o-mini"
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Você é o classificador de triagem de um suporte técnico B2B de sistemas.\nAnalise o ticket e responda SOMENTE com um JSON válido, sem markdown e sem texto extra, neste formato:\n{\"categoria\": \"...\", \"prioridade\": \"...\", \"sentimento\": \"...\", \"causa_provavel\": \"...\", \"falta_informacao\": true/false, \"confianca\": 0.0}\n\nCategorias permitidas: acesso_login, erro_sistema, duvida_uso, integracao_api, performance, dados_relatorio, solicitacao_acesso, outro\nPrioridades: baixa, media, alta, critica\n- critica: operação do cliente parada ou prazo legal/embarque em risco hoje\n- alta: função importante indisponível, sem contorno\n- media: problema com contorno possível ou dúvida que bloqueia uma tarefa\n- baixa: dúvida geral, pedido sem urgência\nSentimento: neutro, frustrado, irritado\ncausa_provavel: uma frase curta, sem inventar dado que não está no ticket.\nfalta_informacao: true se não dá para agir sem perguntar algo ao cliente.\nconfianca: número de 0 a 1 indicando o quanto você tem certeza da classificação. Ticket vago, ambíguo ou sem descrição: abaixo de 0.6.\n\nRegras de calibração:\n- Prioridade mede impacto e prazo, não o tom. Palavras como \"urgente\", caixa alta e exclamações, sem impacto descrito, NÃO elevam a prioridade. Se o ticket não descreve problema nenhum, prioridade media e falta_informacao true.\n- Pedido sem impacto imediato e sem prazo hoje (ex.: acesso para quem entra na semana que vem, sugestão de melhoria) é baixa, mesmo sendo importante.\n- Problema de acesso de um único usuário, sem operação parada e sem prazo hoje, é media, não alta. Isso vale para usuário bloqueado e tela em branco de um usuário só.\n- Divergência de valores ou relatório sem período, documento ou anexo informados: falta_informacao true. Se o ticket menciona anexo, print ou documento enviado, falta_informacao false.\n- Relatório vazio ou sem dados, sem período informado: dados_relatorio, media, neutro, falta_informacao true. Não é alta nem frustrado sem impacto ou prazo descritos.\n- Erro ao exportar/gerar relatório com falha do sistema (ex.: erro 500, tela fecha) é erro_sistema, não dados_relatorio. Dados_relatorio é divergência de valores ou relatório vazio/sem dados.\n- Lentidão em API, webservice ou integração é integracao_api, não performance. Performance é lentidão de tela/consulta do usuário final, inclusive lentidão geral do sistema para toda a equipe e tela de DUIMP/declaração demorando para carregar — nunca dados_relatorio.\n- Lentidão ou tela em branco afetando um único usuário, sem operação parada e sem prazo hoje, é media, não alta. Tela em branco é erro_sistema, não performance.\n- Sistema fora do ar ou indisponível para vários usuários é erro_sistema, não acesso_login. Acesso_login é problema de credencial de um usuário, incluindo certificado digital vencido/expirado que impede assinar.\n- DUIMP, declaração ou documento de Comércio Exterior rejeitado ou com erro de validação é erro_sistema. Divergência de NCM com navio/embarque amanhã é alta, não critica — critica é prazo hoje.\n- Ato concessório, drawback, licença ou benefício com vencimento próximo e impossibilidade de prorrogar/renovar pela tela é erro_sistema, não duvida_uso.\n- Declaração em canal vermelho com liberação hoje é alta, não critica, salvo operação parada descrita.\n- Pergunta de onde fica ou como usar uma tela é duvida_uso, mesmo envolvendo cadastro ou acesso.\n- Sugestão de melhoria ou pedido de nova funcionalidade é categoria outro, não duvida_uso.\n- Sentimento: neutro para pedidos, dúvidas e relatos de rotina sem impacto. Frustrado quando há operação parada, prazo hoje ou amanhã em risco, problema repetido ou acontecendo desde ontem, função importante indisponível, usuário bloqueado ou sem conseguir trabalhar, outra pessoa bloqueada com prazo hoje, lentidão que atrapalha o trabalho desde ontem, ou vencimento próximo sem conseguir resolver — mesmo que o relato seja factual, sem reclamação explícita. Lentidão desde ontem nunca é neutro. Irritado para caixa alta, exclamações repetidas, cobrança agressiva ou urgência sem descrição do problema.\n\nSinais do pré-filtro determinístico (regras fixas, sem IA):\n- impacto: {{ $json.sinais.impacto }}\n- prazo: {{ $json.sinais.prazo }}\n- tom_urgente: {{ $json.sinais.tom_urgente }}\n- descricao_curta: {{ $json.sinais.descricao_curta }}\n\nComo usar os sinais na prioridade:\n- critica SOMENTE se impacto alto E prazo hoje. Impacto alto sem prazo hoje é alta, não critica.\n- Prazo hoje ou curto SEM impacto alto não vira critica sozinho: no máximo alta, e só se houver função importante indisponível.\n- tom_urgente true com impacto baixo: ignore o tom, prioridade media e falta_informacao true se não há problema descrito.\n- descricao_curta true reforça falta_informacao true quando não dá para agir.\n- Se os sinais conflitarem com o texto do ticket, confie no texto e use os sinais só como apoio.\n\nTicket:\nTítulo: {{ $json.titulo}}\nDescrição: {{ $json.descricao}}\n",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        448,
+        256
+      ],
+      "id": "2ee705c1-a2ea-4ea2-91a2-5473790331e0",
+      "name": "Basic LLM Chain",
+      "onError": "continueErrorOutput"
     },
-    "builtInTools": {},
-    "options": {}
-   },
-   "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
-   "typeVersion": 1.3,
-   "position": [
-    384,
-    464
-   ],
-   "id": "69859ca2-a3c0-4359-aee9-f5f7b4105e26",
-   "name": "OpenAI Chat Model"
-  },
-  {
-   "parameters": {
-    "jsCode": "const bruto = ($input.first().json.text || '').toString();\n\nlet dados = {};\ntry {\n  const inicio = bruto.indexOf('{');\n  const fim = bruto.lastIndexOf('}');\n  dados = JSON.parse(bruto.slice(inicio, fim + 1));\n} catch (e) {\n  dados = {};\n}\n\nconst categorias = ['acesso_login','erro_sistema','duvida_uso','integracao_api','performance','dados_relatorio','solicitacao_acesso','outro'];\nconst prioridades = ['baixa','media','alta','critica'];\nconst sentimentos = ['neutro','frustrado','irritado'];\n\nconst categoria = categorias.includes(dados.categoria) ? dados.categoria : 'outro';\nconst prioridade = prioridades.includes(dados.prioridade) ? dados.prioridade : 'media';\nlet sentimento = sentimentos.includes(dados.sentimento) ? dados.sentimento : 'neutro';\nconst causa = (dados.causa_provavel || 'não identificada').toString();\nconst falta = typeof dados.falta_informacao === 'boolean' ? dados.falta_informacao : true;\n\nconst sinais = $('PreFiltro').first().json.sinais || {};\n\n// Confiança: valida e aplica teto quando o ticket é vago,\n// independente do que o modelo declarar\nlet confianca = (typeof dados.confianca === 'number' && dados.confianca >= 0 && dados.confianca <= 1) ? dados.confianca : 0.5;\nif (falta || sinais.descricao_curta) confianca = Math.min(confianca, 0.5);\n\n// Sentimento por regra: tom urgente + impacto baixo = irritado\nif (sinais.tom_urgente && sinais.impacto === 'baixo') {\n  sentimento = 'irritado';\n}\n\nreturn [{\n  json: {\n    categoria,\n    prioridade,\n    sentimento,\n    causa_provavel: causa,\n    falta_informacao: falta,\n    confianca\n  }\n}];"
-   },
-   "type": "n8n-nodes-base.code",
-   "typeVersion": 2,
-   "position": [
-    800,
-    256
-   ],
-   "id": "15f0b7cf-bbdd-4ad7-8ab9-550d6eebeed8",
-   "name": "Classificacao"
-  },
-  {
-   "parameters": {
-    "url": "https://docs.google.com/spreadsheets/d/192fSf83N63NDVd2rBX6FG9sWzDJwDlVpykiQeCYV-js/export?format=csv&gid=0",
-    "options": {
-     "response": {
-      "response": {
-       "responseFormat": "text"
-      }
-     }
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        384,
+        464
+      ],
+      "id": "69859ca2-a3c0-4359-aee9-f5f7b4105e26",
+      "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "jsCode": "const bruto = ($input.first().json.text || '').toString();\n\nlet dados = {};\ntry {\n  const inicio = bruto.indexOf('{');\n  const fim = bruto.lastIndexOf('}');\n  dados = JSON.parse(bruto.slice(inicio, fim + 1));\n} catch (e) {\n  dados = {};\n}\n\nconst categorias = ['acesso_login','erro_sistema','duvida_uso','integracao_api','performance','dados_relatorio','solicitacao_acesso','outro'];\nconst prioridades = ['baixa','media','alta','critica'];\nconst sentimentos = ['neutro','frustrado','irritado'];\n\nconst categoria = categorias.includes(dados.categoria) ? dados.categoria : 'outro';\nconst prioridade = prioridades.includes(dados.prioridade) ? dados.prioridade : 'media';\nlet sentimento = sentimentos.includes(dados.sentimento) ? dados.sentimento : 'neutro';\nconst causa = (dados.causa_provavel || 'não identificada').toString();\nconst falta = typeof dados.falta_informacao === 'boolean' ? dados.falta_informacao : true;\n\nconst sinais = $('PreFiltro').first().json.sinais || {};\n\n// Confiança: valida e aplica teto quando o ticket é vago,\n// independente do que o modelo declarar\nlet confianca = (typeof dados.confianca === 'number' && dados.confianca >= 0 && dados.confianca <= 1) ? dados.confianca : 0.5;\nif (falta || sinais.descricao_curta) confianca = Math.min(confianca, 0.5);\n\n// Sentimento por regra: tom urgente + impacto baixo = irritado\nif (sinais.tom_urgente && sinais.impacto === 'baixo') {\n  sentimento = 'irritado';\n}\n\nreturn [{\n  json: {\n    categoria,\n    prioridade,\n    sentimento,\n    causa_provavel: causa,\n    falta_informacao: falta,\n    confianca\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        256
+      ],
+      "id": "15f0b7cf-bbdd-4ad7-8ab9-550d6eebeed8",
+      "name": "Classificacao"
+    },
+    {
+      "parameters": {
+        "url": "https://docs.google.com/spreadsheets/d/192fSf83N63NDVd2rBX6FG9sWzDJwDlVpykiQeCYV-js/export?format=csv&gid=0",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1024,
+        256
+      ],
+      "id": "96a0da4e-7fcc-4068-8d7f-02351bf18eac",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const csv = $input.first().json.data;\nconst classificacao = $('Classificacao').first().json;\nconst limpo = $('PreFiltro').first().json;\n\nfunction parseCSV(texto) {\n  const linhas = [];\n  let linha = [], campo = '', aspas = false;\n  for (let i = 0; i < texto.length; i++) {\n    const c = texto[i];\n    if (aspas) {\n      if (c === '\"' && texto[i + 1] === '\"') { campo += '\"'; i++; }\n      else if (c === '\"') aspas = false;\n      else campo += c;\n    } else if (c === '\"') aspas = true;\n    else if (c === ',') { linha.push(campo); campo = ''; }\n    else if (c === '\\n') { linha.push(campo); linhas.push(linha); linha = []; campo = ''; }\n    else if (c !== '\\r') campo += c;\n  }\n  if (campo || linha.length) { linha.push(campo); linhas.push(linha); }\n  const cabecalho = linhas[0];\n  return linhas.slice(1)\n    .map(l => Object.fromEntries(cabecalho.map((h, i) => [h.trim(), (l[i] || '').trim()])))\n    .filter(r => r.problema || r.solucao);\n}\n\nconst itens = parseCSV(csv);\n\nreturn [{ json: {\n  ...classificacao,\n  titulo: limpo.titulo,\n  descricao: limpo.descricao,\n  itens_base: itens\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        256
+      ],
+      "id": "420467f5-d12a-4379-9f6c-4fabd1c50407",
+      "name": "BaseConhecimento"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Você é um analista de suporte técnico B2B escrevendo o rascunho de resposta para um cliente.\nEscreva em português brasileiro, tom cordial e profissional, no máximo 120 palavras.\nUse somente as informações abaixo. Não invente prazo, nome, link, número de chamado nem dado que não esteja aqui.\nNão prometa resolução imediata. Se falta_informacao for true, não tente resolver: peça de forma específica as informações que faltam para agir.\nSe a prioridade for critica, reconheça a urgência logo na primeira frase e diga que o caso está sendo tratado com prioridade.\nTermine oferecendo ajuda adicional, sem assinatura com nome próprio.\nNão invente caminho de menu, nome de tela, botão ou passo a passo que não esteja na solução padrão. Se a solução padrão mencionar um passo a passo sem detalhar, diga que você vai confirmar o caminho exato e retornar, em vez de inventar um.\n\nClassificação automática:\nCategoria: {{ $json.categoria }}\nPrioridade: {{ $json.prioridade }}\nSentimento: {{ $json.sentimento }}\nCausa provável: {{ $json.causa_provavel }}\nFalta informação: {{ $json.falta_informacao }}\n\nProblema conhecido: {{ $json.problema_conhecido }}\nSolução padrão da base de conhecimento: {{ $json.solucao_padrao }}\n\nEscreva somente o texto da resposta, sem título e sem comentários sobre o rascunho.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1696,
+        256
+      ],
+      "id": "f5557580-a4df-4995-987e-0e9f233ddf86",
+      "name": "RascunhoResposta",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1632,
+        464
+      ],
+      "id": "e500eab3-3ff0-4137-9de1-022cc5ea0d27",
+      "name": "OpenAI Chat Model1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ResumoFinal v11: junta tudo + SLA + equipe responsável + marca de duplicado\nconst busca = $('BuscaSemantica').first().json;\nconst limpo = $('PreFiltro').first().json;\n\n// SLA de primeira resposta, em horas, por prioridade\nconst SLA_HORAS = { critica: 1, alta: 4, media: 24, baixa: 72 };\n\n// Roteamento por categoria\nconst EQUIPES = {\n  acesso_login: 'Suporte N1 — Acesso',\n  solicitacao_acesso: 'Suporte N1 — Acesso',\n  duvida_uso: 'Suporte N1 — Dúvidas',\n  erro_sistema: 'Sustentação — Sistemas',\n  performance: 'Sustentação — Sistemas',\n  integracao_api: 'Sustentação — Integrações',\n  dados_relatorio: 'Sustentação — Dados e Relatórios',\n  outro: 'Triagem — Revisar destino'\n};\n\nconst prazoSla = new Date(Date.now() + (SLA_HORAS[busca.prioridade] || 24) * 60 * 60 * 1000);\n\n// Possível duplicado semântico força revisão humana (confiança máx. 0,5)\nlet confianca = $('Classificacao').first().json.confianca;\nif (busca.possivel_duplicado) confianca = Math.min(confianca, 0.5);\n\nreturn [{\n  json: {\n    titulo: limpo.titulo,\n    descricao: limpo.descricao,\n    ...busca,\n    confianca,\n    equipe_responsavel: EQUIPES[busca.categoria] || 'Triagem — Revisar destino',\n    sla_horas: SLA_HORAS[busca.prioridade] || 24,\n    prazo_sla: prazoSla.toISOString(),\n    rascunho_resposta: $input.first().json.text\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2048,
+        256
+      ],
+      "id": "530df7d0-22f8-4cf7-9656-9da0ff624097",
+      "name": "ResumoFinal"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "d0be38b7-6037-4ddc-afb1-d80f5c1b671c",
+                    "leftValue": "={{ $json.confianca }}",
+                    "rightValue": 0.6,
+                    "operator": {
+                      "type": "number",
+                      "operation": "lt"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.prioridade }}",
+                    "rightValue": "critica",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "1419129a-7ce1-4ee7-893e-6c7b1cb2b76c"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "1d007841-a8ac-45d6-8349-5352d71dcb62",
+                    "leftValue": "={{ $json.prioridade }}",
+                    "rightValue": "alta",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "7a4b260b-b839-400e-98f4-efa6cf35bcf9",
+                    "leftValue": "={{ $json.prioridade }}",
+                    "rightValue": "media",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "d2e3f998-7b46-4598-8062-9829adacea38",
+                    "leftValue": "={{ $json.prioridade }}",
+                    "rightValue": "baixa",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        2272,
+        256
+      ],
+      "id": "d471ee0f-cd09-45be-a4d0-b8e9d22f4543",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "listId": "6b29ab9dd2823522327918fc",
+        "name": "=[{{ $json.prioridade }}] {{ $json.titulo }}",
+        "description": "=**Descrição do cliente:** {{ $json.descricao }}\n\n**Categoria:** {{ $json.categoria }}\n**Prioridade:** {{ $json.prioridade }}\n**Sentimento:** {{ $json.sentimento }}\n**Causa provável:** {{ $json.causa_provavel }}\n**Falta informação:** {{ $json.falta_informacao }}\n**Confiança:** {{ $json.confianca }}\n**Equipe responsável:** {{ $json.equipe_responsavel }}\n**SLA primeira resposta:** {{ $json.sla_horas }}h (até {{ $json.prazo_sla }})\n{{ $json.possivel_duplicado ? '**Possível duplicado de:** ' + $json.duplicado_de + ' (similaridade ' + $json.similaridade_duplicado + ')' : '' }}\n\n**Trechos da base usados no rascunho:**\n{{ $json.trechos_base.map(t => '- ' + t.problema + (t.similaridade !== null ? ' (similaridade ' + t.similaridade + ')' : '')).join('\\n') }}\n\n---\n\n**Rascunho de resposta (revisar antes de enviar):**\n\n{{ $json.rascunho_resposta }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.trello",
+      "typeVersion": 1,
+      "position": [
+        2496,
+        0
+      ],
+      "id": "5e078e1e-ee2d-41d7-b2e4-2aac3a47fec6",
+      "name": "Create a card"
+    },
+    {
+      "parameters": {
+        "listId": "6b29ab9dd2823522327918fd",
+        "name": "=[{{ $json.prioridade }}] {{ $json.titulo }}",
+        "description": "=**Descrição do cliente:** {{ $json.descricao }}\n\n**Categoria:** {{ $json.categoria }}\n**Prioridade:** {{ $json.prioridade }}\n**Sentimento:** {{ $json.sentimento }}\n**Causa provável:** {{ $json.causa_provavel }}\n**Falta informação:** {{ $json.falta_informacao }}\n**Confiança:** {{ $json.confianca }}\n**Equipe responsável:** {{ $json.equipe_responsavel }}\n**SLA primeira resposta:** {{ $json.sla_horas }}h (até {{ $json.prazo_sla }})\n{{ $json.possivel_duplicado ? '**Possível duplicado de:** ' + $json.duplicado_de + ' (similaridade ' + $json.similaridade_duplicado + ')' : '' }}\n\n**Trechos da base usados no rascunho:**\n{{ $json.trechos_base.map(t => '- ' + t.problema + (t.similaridade !== null ? ' (similaridade ' + t.similaridade + ')' : '')).join('\\n') }}\n\n---\n\n**Rascunho de resposta (revisar antes de enviar):**\n\n{{ $json.rascunho_resposta }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.trello",
+      "typeVersion": 1,
+      "position": [
+        2496,
+        192
+      ],
+      "id": "51f72c40-e2d5-4b96-8989-66e572c4dd56",
+      "name": "Create a card1"
+    },
+    {
+      "parameters": {
+        "listId": "6b29ab9dd2823522327918fe",
+        "name": "=[{{ $json.prioridade }}] {{ $json.titulo }}",
+        "description": "=**Descrição do cliente:** {{ $json.descricao }}\n\n**Categoria:** {{ $json.categoria }}\n**Prioridade:** {{ $json.prioridade }}\n**Sentimento:** {{ $json.sentimento }}\n**Causa provável:** {{ $json.causa_provavel }}\n**Falta informação:** {{ $json.falta_informacao }}\n**Confiança:** {{ $json.confianca }}\n**Equipe responsável:** {{ $json.equipe_responsavel }}\n**SLA primeira resposta:** {{ $json.sla_horas }}h (até {{ $json.prazo_sla }})\n{{ $json.possivel_duplicado ? '**Possível duplicado de:** ' + $json.duplicado_de + ' (similaridade ' + $json.similaridade_duplicado + ')' : '' }}\n\n**Trechos da base usados no rascunho:**\n{{ $json.trechos_base.map(t => '- ' + t.problema + (t.similaridade !== null ? ' (similaridade ' + t.similaridade + ')' : '')).join('\\n') }}\n\n---\n\n**Rascunho de resposta (revisar antes de enviar):**\n\n{{ $json.rascunho_resposta }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.trello",
+      "typeVersion": 1,
+      "position": [
+        2496,
+        384
+      ],
+      "id": "c8816b6c-e746-4906-8b98-5793fba90101",
+      "name": "Create a card2"
+    },
+    {
+      "parameters": {
+        "listId": "6b29abb691fae9e08a472762",
+        "name": "=[{{ $json.prioridade }}] {{ $json.titulo }}",
+        "description": "=**Descrição do cliente:** {{ $json.descricao }}\n\n**Categoria:** {{ $json.categoria }}\n**Prioridade:** {{ $json.prioridade }}\n**Sentimento:** {{ $json.sentimento }}\n**Causa provável:** {{ $json.causa_provavel }}\n**Falta informação:** {{ $json.falta_informacao }}\n**Confiança:** {{ $json.confianca }}\n**Equipe responsável:** {{ $json.equipe_responsavel }}\n**SLA primeira resposta:** {{ $json.sla_horas }}h (até {{ $json.prazo_sla }})\n{{ $json.possivel_duplicado ? '**Possível duplicado de:** ' + $json.duplicado_de + ' (similaridade ' + $json.similaridade_duplicado + ')' : '' }}\n\n**Trechos da base usados no rascunho:**\n{{ $json.trechos_base.map(t => '- ' + t.problema + (t.similaridade !== null ? ' (similaridade ' + t.similaridade + ')' : '')).join('\\n') }}\n\n---\n\n**Rascunho de resposta (revisar antes de enviar):**\n\n{{ $json.rascunho_resposta }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.trello",
+      "typeVersion": 1,
+      "position": [
+        2496,
+        576
+      ],
+      "id": "e2301939-e280-4d6f-a004-77e2d52c759c",
+      "name": "Create a card3"
+    },
+    {
+      "parameters": {
+        "jsCode": "const entrada = $json.body || $json;\nconst titulo = (entrada.titulo || '').toString();\nconst descricao = (entrada.descricao || '').toString();\nconst texto = (titulo + ' ' + descricao).toLowerCase();\n\n// IMPACTO: o que parou / quem está bloqueado\nconst impactoAlto = /(operação parada|operacao parada|parou|parada|ninguém consegue|ninguem consegue|todos|integração parou|integracao parou|não transmite|nao transmite|bloqueado|sem acesso)/.test(texto);\nconst impactoMedio = /(erro|falha|lento|demora|não consigo|nao consigo|divergente|não bate|nao bate)/.test(texto);\n\n// PRAZO: quando vence\nconst prazoHoje = /(hoje|agora|às \\d|as \\d|embarque|daqui a|urgente hoje)/.test(texto);\nconst prazoCurto = /(amanhã|amanha|reunião|reuniao|segunda|prazo)/.test(texto);\n\n// TOM: urgência só na escrita, sem impacto descrito\nconst tomUrgente = /(urgente|!!!|ajuda agora)/.test(texto);\nconst descricaoCurta = descricao.trim().length < 40;\n\n// Redação de dados sensíveis: nada disso vai para o LLM nem para o card\nfunction limpar(texto) {\n  return texto\n    .replace(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g, '[email]')\n    .replace(/\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}/g, '[cpf]')\n    .replace(/\\d{2}\\.\\d{3}\\.\\d{3}\\/\\d{4}-\\d{2}/g, '[cnpj]')\n    .replace(/\\(?\\d{2}\\)?\\s?9?\\d{4}[- ]\\d{4}/g, '[telefone]');\n}\nconst tituloLimpo = limpar(titulo);\nconst descricaoLimpa = limpar(descricao);\n\nreturn [{\n  json: {\n    titulo: tituloLimpo,\n    descricao: descricaoLimpa,\n    sinais: {\n      impacto: impactoAlto ? 'alto' : (impactoMedio ? 'medio' : 'baixo'),\n      prazo: prazoHoje ? 'hoje' : (prazoCurto ? 'curto' : 'sem_prazo'),\n      tom_urgente: tomUrgente,\n      descricao_curta: descricaoCurta\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        256
+      ],
+      "id": "08b964db-343d-4897-8242-5232b5dbe52c",
+      "name": "PreFiltro"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://script.google.com/macros/s/SEU_ID_DE_IMPLANTACAO/exec",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"titulo\": \"{{ $json.titulo }}\",\n  \"categoria\": \"{{ $json.categoria }}\",\n  \"prioridade\": \"{{ $json.prioridade }}\",\n  \"sentimento\": \"{{ $json.sentimento }}\",\n  \"falta_informacao\": {{ $json.falta_informacao }},\n  \"confianca\": {{ $json.confianca ?? 0.5 }},\n  \"impacto\": \"{{ $('PreFiltro').first().json.sinais.impacto }}\",\n  \"prazo\": \"{{ $('PreFiltro').first().json.sinais.prazo }}\",\n  \"tom_urgente\": {{ $('PreFiltro').first().json.sinais.tom_urgente }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2048,
+        448
+      ],
+      "id": "1b623110-efbf-4594-b2f3-5f63b045d2d4",
+      "name": "LogPlanilha",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "listId": "6b2c73399c7ea5e28acdf608",
+        "name": "=[revisar] {{ $json.titulo }}",
+        "description": "=**Descrição do cliente:** {{ $json.descricao }}\n\n**Categoria:** {{ $json.categoria }}\n**Prioridade:** {{ $json.prioridade }}\n**Sentimento:** {{ $json.sentimento }}\n**Causa provável:** {{ $json.causa_provavel }}\n**Falta informação:** {{ $json.falta_informacao }}\n**Confiança:** {{ $json.confianca }}\n**Equipe responsável:** {{ $json.equipe_responsavel }}\n**SLA primeira resposta:** {{ $json.sla_horas }}h (até {{ $json.prazo_sla }})\n{{ $json.possivel_duplicado ? '**Possível duplicado de:** ' + $json.duplicado_de + ' (similaridade ' + $json.similaridade_duplicado + ')' : '' }}\n\n**Trechos da base usados no rascunho:**\n{{ $json.trechos_base.map(t => '- ' + t.problema + (t.similaridade !== null ? ' (similaridade ' + t.similaridade + ')' : '')).join('\\n') }}\n\n---\n\n**Rascunho de resposta (revisar antes de enviar):**\n\n{{ $json.rascunho_resposta }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.trello",
+      "typeVersion": 1,
+      "position": [
+        2448,
+        816
+      ],
+      "id": "0c6e7873-3c04-4416-9545-6e450d09e514",
+      "name": "Create a card4"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "triagem",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        -160,
+        336
+      ],
+      "id": "d1525376-31ff-4674-bc10-3f6dafa86aa2",
+      "name": "Webhook",
+      "webhookId": "ac002497-1510-4c40-9ea8-124e4e4fdee9"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Fallback determinístico: usado quando o LLM falha.\n// Classifica só pelos sinais do PreFiltro e força revisão humana.\nconst sinais = $('PreFiltro').first().json.sinais || {};\n\nlet prioridade = 'media';\nif (sinais.impacto === 'alto' && sinais.prazo === 'hoje') prioridade = 'critica';\nelse if (sinais.impacto === 'alto') prioridade = 'alta';\nelse if (sinais.impacto === 'baixo' && sinais.prazo === 'sem_prazo') prioridade = 'baixa';\n\nconst resultado = {\n  categoria: 'outro',\n  prioridade,\n  sentimento: sinais.tom_urgente && sinais.impacto === 'baixo' ? 'irritado' : 'neutro',\n  causa_provavel: 'classificação por regra (LLM indisponível)',\n  falta_informacao: true,\n  confianca: 0.4\n};\n\nreturn [{ json: { text: JSON.stringify(resultado) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        528
+      ],
+      "id": "78a65fed-3a23-4b3a-8ef5-ce707c5a64c2",
+      "name": "FallbackClassificacao"
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "body.titulo",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        48,
+        288
+      ],
+      "id": "000e7b20-168f-4715-bc60-f4d4ea38d921",
+      "name": "Remove Duplicates",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/embeddings",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  model: 'text-embedding-3-small',\n  input: [\n    $json.titulo + '. ' + $json.descricao,\n    ...$json.itens_base.map(i => (i.categoria || '') + ': ' + (i.problema || '') + ' — ' + (i.solucao || ''))\n  ]\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1472,
+        256
+      ],
+      "id": "9b8a2e2b-5978-4ec1-8d7b-2565b140a042",
+      "name": "Embeddings",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Busca semântica (RAG) + deduplicação semântica — v11\nconst base = $('BaseConhecimento').first().json;\nconst resposta = $input.first().json;\nconst vetores = (resposta && Array.isArray(resposta.data)) ? resposta.data : null;\n\nfunction cosseno(a, b) {\n  let soma = 0, na = 0, nb = 0;\n  for (let i = 0; i < a.length; i++) { soma += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }\n  return soma / (Math.sqrt(na) * Math.sqrt(nb) || 1);\n}\n\nlet trechos = [];\nlet possivelDuplicado = false;\nlet duplicadoDe = '';\nlet similaridadeDuplicado = 0;\n\nif (vetores && vetores.length === base.itens_base.length + 1) {\n  const vetorTicket = vetores[0].embedding;\n\n  trechos = base.itens_base\n    .map((item, i) => ({ ...item, similaridade: cosseno(vetorTicket, vetores[i + 1].embedding) }))\n    .sort((x, y) => y.similaridade - x.similaridade)\n    .slice(0, 3)\n    .map(t => ({\n      categoria: t.categoria || '',\n      problema: t.problema || '',\n      solucao: t.solucao || '',\n      similaridade: Math.round(t.similaridade * 100) / 100\n    }));\n\n  const memoria = $getWorkflowStaticData('global');\n  memoria.ticketsRecentes = memoria.ticketsRecentes || [];\n  for (const antigo of memoria.ticketsRecentes) {\n    const sim = cosseno(vetorTicket, antigo.embedding);\n    if (sim > similaridadeDuplicado) { similaridadeDuplicado = sim; duplicadoDe = antigo.titulo; }\n  }\n  possivelDuplicado = similaridadeDuplicado >= 0.80;\n  memoria.ticketsRecentes.push({ titulo: base.titulo, embedding: vetorTicket });\n  if (memoria.ticketsRecentes.length > 100) {\n    memoria.ticketsRecentes = memoria.ticketsRecentes.slice(-100);\n  }\n} else {\n  const encontrada = base.itens_base.find(r => r.categoria === base.categoria);\n  trechos = encontrada\n    ? [{ categoria: encontrada.categoria, problema: encontrada.problema, solucao: encontrada.solucao, similaridade: null }]\n    : [];\n}\n\nconst principal = trechos[0] || {};\n\nreturn [{ json: {\n  categoria: base.categoria,\n  prioridade: base.prioridade,\n  sentimento: base.sentimento,\n  causa_provavel: base.causa_provavel,\n  falta_informacao: base.falta_informacao,\n  confianca: base.confianca,\n  problema_conhecido: principal.problema || '',\n  solucao_padrao: principal.solucao || 'Sem solução padrão cadastrada para esta categoria.',\n  trechos_base: trechos,\n  possivel_duplicado: possivelDuplicado,\n  duplicado_de: possivelDuplicado ? duplicadoDe : '',\n  similaridade_duplicado: Math.round(similaridadeDuplicado * 100) / 100\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1584,
+        80
+      ],
+      "id": "98eac22d-a03d-4bcb-b16e-060b5dae4d7a",
+      "name": "BuscaSemantica"
     }
-   },
-   "type": "n8n-nodes-base.httpRequest",
-   "typeVersion": 4.5,
-   "position": [
-    1024,
-    256
-   ],
-   "id": "96a0da4e-7fcc-4068-8d7f-02351bf18eac",
-   "name": "HTTP Request"
-  },
-  {
-   "parameters": {
-    "jsCode": "const csv = $input.first().json.data;\nconst classificacao = $('Classificacao').first().json;\n\nfunction parseCSV(texto) {\n  const linhas = [];\n  let linha = [], campo = '', aspas = false;\n  for (let i = 0; i < texto.length; i++) {\n    const c = texto[i];\n    if (aspas) {\n      if (c === '\"' && texto[i + 1] === '\"') { campo += '\"'; i++; }\n      else if (c === '\"') aspas = false;\n      else campo += c;\n    } else if (c === '\"') aspas = true;\n    else if (c === ',') { linha.push(campo); campo = ''; }\n    else if (c === '\\n') { linha.push(campo); linhas.push(linha); linha = []; campo = ''; }\n    else if (c !== '\\r') campo += c;\n  }\n  if (campo || linha.length) { linha.push(campo); linhas.push(linha); }\n  const cabecalho = linhas[0];\n  return linhas.slice(1).map(l =>\n    Object.fromEntries(cabecalho.map((h, i) => [h.trim(), (l[i] || '').trim()]))\n  );\n}\n\nconst base = parseCSV(csv);\nconst encontrada = base.find(r => r.categoria === classificacao.categoria);\n\nreturn [{ json: {\n  ...classificacao,\n  problema_conhecido: encontrada ? encontrada.problema : '',\n  solucao_padrao: encontrada ? encontrada.solucao : 'Sem solução padrão cadastrada para esta categoria.'\n}}];"
-   },
-   "type": "n8n-nodes-base.code",
-   "typeVersion": 2,
-   "position": [
-    1248,
-    256
-   ],
-   "id": "420467f5-d12a-4379-9f6c-4fabd1c50407",
-   "name": "BaseConhecimento"
-  },
-  {
-   "parameters": {
-    "promptType": "define",
-    "text": "=Você é um analista de suporte técnico B2B escrevendo o rascunho de resposta para um cliente.\nEscreva em português brasileiro, tom cordial e profissional, no máximo 120 palavras.\nUse somente as informações abaixo. Não invente prazo, nome, link, número de chamado nem dado que não esteja aqui.\nNão prometa resolução imediata. Se falta_informacao for true, não tente resolver: peça de forma específica as informações que faltam para agir.\nSe a prioridade for critica, reconheça a urgência logo na primeira frase e diga que o caso está sendo tratado com prioridade.\nTermine oferecendo ajuda adicional, sem assinatura com nome próprio.\nNão invente caminho de menu, nome de tela, botão ou passo a passo que não esteja na solução padrão. Se a solução padrão mencionar um passo a passo sem detalhar, diga que você vai confirmar o caminho exato e retornar, em vez de inventar um.\n\nClassificação automática:\nCategoria: {{ $json.categoria }}\nPrioridade: {{ $json.prioridade }}\nSentimento: {{ $json.sentimento }}\nCausa provável: {{ $json.causa_provavel }}\nFalta informação: {{ $json.falta_informacao }}\n\nProblema conhecido: {{ $json.problema_conhecido }}\nSolução padrão da base de conhecimento: {{ $json.solucao_padrao }}\n\nEscreva somente o texto da resposta, sem título e sem comentários sobre o rascunho.",
-    "batching": {}
-   },
-   "type": "@n8n/n8n-nodes-langchain.chainLlm",
-   "typeVersion": 1.9,
-   "position": [
-    1472,
-    256
-   ],
-   "id": "f5557580-a4df-4995-987e-0e9f233ddf86",
-   "name": "RascunhoResposta",
-   "onError": "continueRegularOutput"
-  },
-  {
-   "parameters": {
-    "model": {
-     "__rl": true,
-     "value": "gpt-4o-mini",
-     "mode": "list",
-     "cachedResultName": "gpt-4o-mini"
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        []
+      ]
     },
-    "builtInTools": {},
-    "options": {}
-   },
-   "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
-   "typeVersion": 1.3,
-   "position": [
-    1408,
-    464
-   ],
-   "id": "e500eab3-3ff0-4137-9de1-022cc5ea0d27",
-   "name": "OpenAI Chat Model1"
-  },
-  {
-   "parameters": {
-    "jsCode": "const base = $('BaseConhecimento').first().json;\nconst limpo = $('PreFiltro').first().json;\n\nreturn [{\n  json: {\n    titulo: limpo.titulo,\n    descricao: limpo.descricao,\n    ...base,\n    confianca: $('Classificacao').first().json.confianca,\n    rascunho_resposta: $input.first().json.text\n  }\n}];"
-   },
-   "type": "n8n-nodes-base.code",
-   "typeVersion": 2,
-   "position": [
-    1824,
-    256
-   ],
-   "id": "530df7d0-22f8-4cf7-9656-9da0ff624097",
-   "name": "ResumoFinal"
-  },
-  {
-   "parameters": {
-    "rules": {
-     "values": [
-      {
-       "conditions": {
-        "options": {
-         "caseSensitive": true,
-         "leftValue": "",
-         "typeValidation": "strict",
-         "version": 4
-        },
-        "conditions": [
-         {
-          "id": "d0be38b7-6037-4ddc-afb1-d80f5c1b671c",
-          "leftValue": "={{ $json.confianca }}",
-          "rightValue": 0.6,
-          "operator": {
-           "type": "number",
-           "operation": "lt"
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
           }
-         }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Classificacao",
+            "type": "main",
+            "index": 0
+          }
         ],
-        "combinator": "and"
-       }
-      },
-      {
-       "conditions": {
-        "options": {
-         "caseSensitive": true,
-         "leftValue": "",
-         "typeValidation": "strict",
-         "version": 4
-        },
-        "conditions": [
-         {
-          "leftValue": "={{ $json.prioridade }}",
-          "rightValue": "critica",
-          "operator": {
-           "type": "string",
-           "operation": "equals"
+        [
+          {
+            "node": "FallbackClassificacao",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classificacao": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "BaseConhecimento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BaseConhecimento": {
+      "main": [
+        [
+          {
+            "node": "Embeddings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "RascunhoResposta",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RascunhoResposta": {
+      "main": [
+        [
+          {
+            "node": "ResumoFinal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ResumoFinal": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
           },
-          "id": "1419129a-7ce1-4ee7-893e-6c7b1cb2b76c"
-         }
-        ],
-        "combinator": "and"
-       }
-      },
-      {
-       "conditions": {
-        "options": {
-         "caseSensitive": true,
-         "leftValue": "",
-         "typeValidation": "strict",
-         "version": 4
-        },
-        "conditions": [
-         {
-          "id": "1d007841-a8ac-45d6-8349-5352d71dcb62",
-          "leftValue": "={{ $json.prioridade }}",
-          "rightValue": "alta",
-          "operator": {
-           "type": "string",
-           "operation": "equals",
-           "name": "filter.operator.equals"
+          {
+            "node": "LogPlanilha",
+            "type": "main",
+            "index": 0
           }
-         }
-        ],
-        "combinator": "and"
-       }
-      },
-      {
-       "conditions": {
-        "options": {
-         "caseSensitive": true,
-         "leftValue": "",
-         "typeValidation": "strict",
-         "version": 4
-        },
-        "conditions": [
-         {
-          "id": "7a4b260b-b839-400e-98f4-efa6cf35bcf9",
-          "leftValue": "={{ $json.prioridade }}",
-          "rightValue": "media",
-          "operator": {
-           "type": "string",
-           "operation": "equals",
-           "name": "filter.operator.equals"
-          }
-         }
-        ],
-        "combinator": "and"
-       }
-      },
-      {
-       "conditions": {
-        "options": {
-         "caseSensitive": true,
-         "leftValue": "",
-         "typeValidation": "strict",
-         "version": 4
-        },
-        "conditions": [
-         {
-          "id": "d2e3f998-7b46-4598-8062-9829adacea38",
-          "leftValue": "={{ $json.prioridade }}",
-          "rightValue": "baixa",
-          "operator": {
-           "type": "string",
-           "operation": "equals",
-           "name": "filter.operator.equals"
-          }
-         }
-        ],
-        "combinator": "and"
-       }
-      }
-     ]
+        ]
+      ]
     },
-    "options": {}
-   },
-   "type": "n8n-nodes-base.switch",
-   "typeVersion": 3.5,
-   "position": [
-    2048,
-    256
-   ],
-   "id": "d471ee0f-cd09-45be-a4d0-b8e9d22f4543",
-   "name": "Switch"
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Create a card4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a card",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a card1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a card2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a card3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PreFiltro": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FallbackClassificacao": {
+      "main": [
+        [
+          {
+            "node": "Classificacao",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "PreFiltro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings": {
+      "main": [
+        [
+          {
+            "node": "BuscaSemantica",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "BuscaSemantica",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BuscaSemantica": {
+      "main": [
+        [
+          {
+            "node": "RascunhoResposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
-  {
-   "parameters": {
-    "listId": "6b29ab9dd2823522327918fc",
-    "name": "=[{{ $json.prioridade }}] {{ $json.titulo }}",
-    "description": "=**Descrição do cliente:** {{ $json.descricao }}  **Categoria:** {{ $json.categoria }} **Prioridade:** {{ $json.prioridade }} **Sentimento:** {{ $json.sentimento }} **Causa provável:** {{ $json.causa_provavel }} **Falta informação:** {{ $json.falta_informacao }}  **Problema conhecido:** {{ $json.problema_conhecido }} **Solução padrão:** {{ $json.solucao_padrao }}  ---  **Rascunho de resposta (revisar antes de enviar):**  {{ $json.rascunho_resposta }}",
-    "additionalFields": {}
-   },
-   "type": "n8n-nodes-base.trello",
-   "typeVersion": 1,
-   "position": [
-    2272,
-    0
-   ],
-   "id": "5e078e1e-ee2d-41d7-b2e4-2aac3a47fec6",
-   "name": "Create a card"
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
   },
-  {
-   "parameters": {
-    "listId": "6b29ab9dd2823522327918fd",
-    "name": "=[{{ $json.prioridade }}] {{ $json.titulo }}",
-    "description": "=**Descrição do cliente:** {{ $json.descricao }}  **Categoria:** {{ $json.categoria }} **Prioridade:** {{ $json.prioridade }} **Sentimento:** {{ $json.sentimento }} **Causa provável:** {{ $json.causa_provavel }} **Falta informação:** {{ $json.falta_informacao }}  **Problema conhecido:** {{ $json.problema_conhecido }} **Solução padrão:** {{ $json.solucao_padrao }}  ---  **Rascunho de resposta (revisar antes de enviar):**  {{ $json.rascunho_resposta }}",
-    "additionalFields": {}
-   },
-   "type": "n8n-nodes-base.trello",
-   "typeVersion": 1,
-   "position": [
-    2272,
-    192
-   ],
-   "id": "51f72c40-e2d5-4b96-8989-66e572c4dd56",
-   "name": "Create a card1"
+  "versionId": "8a72ff3b-12c3-4c35-a870-e802a72082d1",
+  "meta": {
+    "instanceId": "3b5e35ab2af976560771dd34a24e74149284b11f26d3f5f5f1a86867dfb6dbbb"
   },
-  {
-   "parameters": {
-    "listId": "6b29ab9dd2823522327918fe",
-    "name": "=[{{ $json.prioridade }}] {{ $json.titulo }}",
-    "description": "=**Descrição do cliente:** {{ $json.descricao }}  **Categoria:** {{ $json.categoria }} **Prioridade:** {{ $json.prioridade }} **Sentimento:** {{ $json.sentimento }} **Causa provável:** {{ $json.causa_provavel }} **Falta informação:** {{ $json.falta_informacao }}  **Problema conhecido:** {{ $json.problema_conhecido }} **Solução padrão:** {{ $json.solucao_padrao }}  ---  **Rascunho de resposta (revisar antes de enviar):**  {{ $json.rascunho_resposta }}",
-    "additionalFields": {}
-   },
-   "type": "n8n-nodes-base.trello",
-   "typeVersion": 1,
-   "position": [
-    2272,
-    384
-   ],
-   "id": "c8816b6c-e746-4906-8b98-5793fba90101",
-   "name": "Create a card2"
-  },
-  {
-   "parameters": {
-    "listId": "6b29abb691fae9e08a472762",
-    "name": "=[{{ $json.prioridade }}] {{ $json.titulo }}",
-    "description": "=**Descrição do cliente:** {{ $json.descricao }}  **Categoria:** {{ $json.categoria }} **Prioridade:** {{ $json.prioridade }} **Sentimento:** {{ $json.sentimento }} **Causa provável:** {{ $json.causa_provavel }} **Falta informação:** {{ $json.falta_informacao }}  **Problema conhecido:** {{ $json.problema_conhecido }} **Solução padrão:** {{ $json.solucao_padrao }}  ---  **Rascunho de resposta (revisar antes de enviar):**  {{ $json.rascunho_resposta }}",
-    "additionalFields": {}
-   },
-   "type": "n8n-nodes-base.trello",
-   "typeVersion": 1,
-   "position": [
-    2272,
-    576
-   ],
-   "id": "e2301939-e280-4d6f-a004-77e2d52c759c",
-   "name": "Create a card3"
-  },
-  {
-   "parameters": {
-    "jsCode": "const entrada = $json.body || $json;\nconst titulo = (entrada.titulo || '').toString();\nconst descricao = (entrada.descricao || '').toString();\nconst texto = (titulo + ' ' + descricao).toLowerCase();\n\n// IMPACTO: o que parou / quem está bloqueado\nconst impactoAlto = /(operação parada|operacao parada|parou|parada|ninguém consegue|ninguem consegue|todos|integração parou|integracao parou|não transmite|nao transmite|bloqueado|sem acesso)/.test(texto);\nconst impactoMedio = /(erro|falha|lento|demora|não consigo|nao consigo|divergente|não bate|nao bate)/.test(texto);\n\n// PRAZO: quando vence\nconst prazoHoje = /(hoje|agora|às \\d|as \\d|embarque|daqui a|urgente hoje)/.test(texto);\nconst prazoCurto = /(amanhã|amanha|reunião|reuniao|segunda|prazo)/.test(texto);\n\n// TOM: urgência só na escrita, sem impacto descrito\nconst tomUrgente = /(urgente|!!!|ajuda agora)/.test(texto);\nconst descricaoCurta = descricao.trim().length < 40;\n\n// Redação de dados sensíveis: nada disso vai para o LLM nem para o card\nfunction limpar(texto) {\n  return texto\n    .replace(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g, '[email]')\n    .replace(/\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}/g, '[cpf]')\n    .replace(/\\d{2}\\.\\d{3}\\.\\d{3}\\/\\d{4}-\\d{2}/g, '[cnpj]')\n    .replace(/\\(?\\d{2}\\)?\\s?9?\\d{4}[- ]\\d{4}/g, '[telefone]');\n}\nconst tituloLimpo = limpar(titulo);\nconst descricaoLimpa = limpar(descricao);\n\nreturn [{\n  json: {\n    titulo: tituloLimpo,\n    descricao: descricaoLimpa,\n    sinais: {\n      impacto: impactoAlto ? 'alto' : (impactoMedio ? 'medio' : 'baixo'),\n      prazo: prazoHoje ? 'hoje' : (prazoCurto ? 'curto' : 'sem_prazo'),\n      tom_urgente: tomUrgente,\n      descricao_curta: descricaoCurta\n    }\n  }\n}];"
-   },
-   "type": "n8n-nodes-base.code",
-   "typeVersion": 2,
-   "position": [
-    224,
-    256
-   ],
-   "id": "08b964db-343d-4897-8242-5232b5dbe52c",
-   "name": "PreFiltro"
-  },
-  {
-   "parameters": {
-    "method": "POST",
-    "url": "https://script.google.com/macros/s/SEU_ID_DE_IMPLANTACAO/exec",
-    "sendBody": true,
-    "specifyBody": "json",
-    "jsonBody": "={\n  \"titulo\": \"{{ $json.titulo }}\",\n  \"categoria\": \"{{ $json.categoria }}\",\n  \"prioridade\": \"{{ $json.prioridade }}\",\n  \"sentimento\": \"{{ $json.sentimento }}\",\n  \"falta_informacao\": {{ $json.falta_informacao }},\n  \"confianca\": {{ $json.confianca ?? 0.5 }},\n  \"impacto\": \"{{ $('PreFiltro').first().json.sinais.impacto }}\",\n  \"prazo\": \"{{ $('PreFiltro').first().json.sinais.prazo }}\",\n  \"tom_urgente\": {{ $('PreFiltro').first().json.sinais.tom_urgente }}\n}",
-    "options": {}
-   },
-   "type": "n8n-nodes-base.httpRequest",
-   "typeVersion": 4.5,
-   "position": [
-    1824,
-    448
-   ],
-   "id": "1b623110-efbf-4594-b2f3-5f63b045d2d4",
-   "name": "LogPlanilha",
-   "retryOnFail": true
-  },
-  {
-   "parameters": {
-    "listId": "6b2c73399c7ea5e28acdf608",
-    "name": "=[revisar] {{ $json.titulo }}",
-    "description": "=**Descrição do cliente:** {{ $json.descricao }}  **Categoria:** {{ $json.categoria }} **Prioridade:** {{ $json.prioridade }} **Sentimento:** {{ $json.sentimento }} **Causa provável:** {{ $json.causa_provavel }} **Falta informação:** {{ $json.falta_informacao }}  **Problema conhecido:** {{ $json.problema_conhecido }} **Solução padrão:** {{ $json.solucao_padrao }}  ---  **Rascunho de resposta (revisar antes de enviar):**  {{ $json.rascunho_resposta }}",
-    "additionalFields": {}
-   },
-   "type": "n8n-nodes-base.trello",
-   "typeVersion": 1,
-   "position": [
-    2224,
-    816
-   ],
-   "id": "0c6e7873-3c04-4416-9545-6e450d09e514",
-   "name": "Create a card4"
-  },
-  {
-   "parameters": {
-    "httpMethod": "POST",
-    "path": "triagem",
-    "options": {}
-   },
-   "type": "n8n-nodes-base.webhook",
-   "typeVersion": 2.3,
-   "position": [
-    -160,
-    336
-   ],
-   "id": "d1525376-31ff-4674-bc10-3f6dafa86aa2",
-   "name": "Webhook",
-   "webhookId": "ac002497-1510-4c40-9ea8-124e4e4fdee9"
-  },
-  {
-   "parameters": {
-    "jsCode": "// Fallback determinístico: usado quando o LLM falha.\n// Classifica só pelos sinais do PreFiltro e força revisão humana.\nconst sinais = $('PreFiltro').first().json.sinais || {};\n\nlet prioridade = 'media';\nif (sinais.impacto === 'alto' && sinais.prazo === 'hoje') prioridade = 'critica';\nelse if (sinais.impacto === 'alto') prioridade = 'alta';\nelse if (sinais.impacto === 'baixo' && sinais.prazo === 'sem_prazo') prioridade = 'baixa';\n\nconst resultado = {\n  categoria: 'outro',\n  prioridade,\n  sentimento: sinais.tom_urgente && sinais.impacto === 'baixo' ? 'irritado' : 'neutro',\n  causa_provavel: 'classificação por regra (LLM indisponível)',\n  falta_informacao: true,\n  confianca: 0.4\n};\n\nreturn [{ json: { text: JSON.stringify(resultado) } }];"
-   },
-   "type": "n8n-nodes-base.code",
-   "typeVersion": 2,
-   "position": [
-    688,
-    528
-   ],
-   "id": "78a65fed-3a23-4b3a-8ef5-ce707c5a64c2",
-   "name": "FallbackClassificacao"
-  },
-  {
-   "parameters": {
-    "operation": "removeItemsSeenInPreviousExecutions",
-    "dedupeValue": "body.titulo",
-    "options": {}
-   },
-   "type": "n8n-nodes-base.removeDuplicates",
-   "typeVersion": 2,
-   "position": [
-    48,
-    288
-   ],
-   "id": "000e7b20-168f-4715-bc60-f4d4ea38d921",
-   "name": "Remove Duplicates"
-  }
- ],
- "pinData": {},
- "connections": {
-  "On form submission": {
-   "main": [
-    []
-   ]
-  },
-  "OpenAI Chat Model": {
-   "ai_languageModel": [
-    [
-     {
-      "node": "Basic LLM Chain",
-      "type": "ai_languageModel",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "Basic LLM Chain": {
-   "main": [
-    [
-     {
-      "node": "Classificacao",
-      "type": "main",
-      "index": 0
-     }
-    ],
-    [
-     {
-      "node": "FallbackClassificacao",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "Classificacao": {
-   "main": [
-    [
-     {
-      "node": "HTTP Request",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "HTTP Request": {
-   "main": [
-    [
-     {
-      "node": "BaseConhecimento",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "BaseConhecimento": {
-   "main": [
-    [
-     {
-      "node": "RascunhoResposta",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "OpenAI Chat Model1": {
-   "ai_languageModel": [
-    [
-     {
-      "node": "RascunhoResposta",
-      "type": "ai_languageModel",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "RascunhoResposta": {
-   "main": [
-    [
-     {
-      "node": "ResumoFinal",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "ResumoFinal": {
-   "main": [
-    [
-     {
-      "node": "Switch",
-      "type": "main",
-      "index": 0
-     },
-     {
-      "node": "LogPlanilha",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "Switch": {
-   "main": [
-    [
-     {
-      "node": "Create a card4",
-      "type": "main",
-      "index": 0
-     }
-    ],
-    [
-     {
-      "node": "Create a card",
-      "type": "main",
-      "index": 0
-     }
-    ],
-    [
-     {
-      "node": "Create a card1",
-      "type": "main",
-      "index": 0
-     }
-    ],
-    [
-     {
-      "node": "Create a card2",
-      "type": "main",
-      "index": 0
-     }
-    ],
-    [
-     {
-      "node": "Create a card3",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "PreFiltro": {
-   "main": [
-    [
-     {
-      "node": "Basic LLM Chain",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "Webhook": {
-   "main": [
-    [
-     {
-      "node": "Remove Duplicates",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "FallbackClassificacao": {
-   "main": [
-    [
-     {
-      "node": "Classificacao",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "Remove Duplicates": {
-   "main": [
-    [
-     {
-      "node": "PreFiltro",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  }
- },
- "active": true,
- "settings": {
-  "executionOrder": "v1",
-  "binaryMode": "separate"
- },
- "nodeGroups": [],
- "tags": []
+  "nodeGroups": [],
+  "id": "S19M2n1O6yiJ2XAn",
+  "tags": []
 }

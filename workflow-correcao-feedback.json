@@ -1,0 +1,105 @@
+{
+  "name": "correcao-feedback",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Correção de classificação",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "titulo",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "campo_corrigido",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "categoria"
+                  },
+                  {
+                    "option": "prioridade"
+                  },
+                  {
+                    "option": "sentimento"
+                  },
+                  {
+                    "option": "falta_informacao"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "valor_modelo",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "valor_correto",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "observacao",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ],
+      "id": "53b5c33a-fb30-446a-89ed-2503fbe24b80",
+      "name": "On form submission",
+      "webhookId": "3330d84d-b797-4dbc-ae49-169cb40aa3c8"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://script.google.com/macros/s/SEU_ID_DE_IMPLANTACAO/exec",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"tipo\": \"correcao\",\n  \"titulo\": \"{{ $json.titulo }}\",\n  \"campo_corrigido\": \"{{ $json.campo_corrigido }}\",\n  \"valor_modelo\": \"{{ $json.valor_modelo }}\",\n  \"valor_correto\": \"{{ $json.valor_correto }}\",\n  \"observacao\": \"{{ $json.observacao }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "eef1859f-bf5d-4ad1-8c56-40604661f783",
+      "name": "LogCorrecao"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "LogCorrecao",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f61fddd5-7354-4119-b737-6d149390b051",
+  "meta": {
+    "instanceId": "3b5e35ab2af976560771dd34a24e74149284b11f26d3f5f5f1a86867dfb6dbbb"
+  },
+  "nodeGroups": [],
+  "id": "zbpTfWm43eHqbWlp",
+  "tags": []
+}

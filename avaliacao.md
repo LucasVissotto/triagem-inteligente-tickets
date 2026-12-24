@@ -210,3 +210,21 @@ Resultado v9: Relatório vazio, Sistema fora do ar e Cadastro de usuário passar
 
 Resultado v10: DUIMP, prioridade do Webservice lento, Divergência de imposto e categoria da Lentidão geral corrigidos. Em compensação, o sentimento voltou a neutro em cinco casos (Consulta demorando, Erro ao salvar, Webservice lento, Tela branca e Lentidão geral), Tela branca virou performance, Usuário bloqueado veio alta e Lentidão geral media. Total igual ao da v9: ajustar um padrão faz outro oscilar — com modelo probabilístico, o registro honesto é a série de medições, não um número único.
 
+
+## Bateria de 50 tickets: prompt v10 → v11 (24/12/2026)
+
+A bateria cresceu de 30 para 50 tickets (30 originais + 20 novos de Comércio Exterior: DUIMP, Portal Único, OSGT, drawback, certificado digital, canal vermelho), com gabarito definido antes da execução. Script: `scripts/rodar-bateria-50.ps1`.
+
+| Campo | Prompt v10 | Prompt v11 |
+|---|---|---|
+| Categoria | 45/50 | 50/50 |
+| Prioridade | 44/50 | 46/50 |
+| Sentimento | 42/50 | 48/50 |
+| falta_informacao | 50/50 | 50/50 |
+| **Total** | **181/200 (90,5%)** | **194/200 (97%)** |
+
+Leitura: o placar caiu de 93,3% (bateria de 30) para 90,5% ao ampliar a bateria — os 20 casos novos são mais difíceis e expuseram padrões que a bateria menor não tinha (drawback como dúvida, DUIMP lenta como dados_relatorio, certificado digital como outro, sentimento neutro demais). Bateria maior, número mais confiável. As regras novas do prompt v11 corrigiram esses padrões: categoria e falta_informacao fecharam 50/50.
+
+Erros restantes na v11 (6 campos): prioridade alta em vez de critica em DUIMP rejeitada, Portal Único indisponível e Portal Único fora do ar; media em vez de alta em Lentidão geral; sentimento neutro em vez de frustrado em Consulta demorando e Erro ao salvar. São erros de fronteira de um degrau — nenhuma crítica verdadeira virou baixa, nenhum ticket vago virou critica.
+
+Série completa de medições: 33/40 → 35/40 (10 tickets) · 109/120 → 112/120 → 112/120 (30 tickets) · 181/200 → **194/200 (97%)** (50 tickets).

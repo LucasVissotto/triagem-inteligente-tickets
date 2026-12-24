@@ -1,0 +1,52 @@
+# Smart ticket triage with n8n + LLM
+
+**Smart ticket triage with n8n + LLM** — a personal project that automates the first pass of B2B technical support triage, built and evaluated end to end.
+
+### How it works
+
+```
+Form/Webhook → exact-duplicate filter → deterministic pre-filter (impact × deadline
+signals + PII masking) → LLM classification (gpt-4o-mini, validated JSON with a
+confidence score) → knowledge-base retrieval (embeddings + cosine similarity,
+top-3) → LLM draft reply → priority routing → Trello card for analyst review
+```
+
+- **Deterministic guardrails around the LLM:** a rule-based pre-filter separates *impact* from *deadline* (a ticket is only `critical` with high impact **and** a deadline today), masks PII (email/CPF/CNPJ/phone) before anything reaches the model, and caps the model's self-reported confidence at 0.5 when the ticket is vague.
+- **Human in the loop:** low-confidence tickets (< 0.6) and possible semantic duplicates land on a **Review** list instead of being auto-routed. The draft reply is never sent automatically — an analyst reviews every card.
+- **Fallback:** if the LLM call fails, a deterministic classifier takes over, marks confidence 0.4, and routes the ticket to Review. No ticket is ever lost.
+- **Semantic deduplication:** each ticket's embedding is compared against the last 100 tickets (cosine ≥ 0.80 flags a possible duplicate for human review instead of silently dropping it).
+- **SLA and routing:** every card carries the responsible team (by category) and a first-response SLA deadline (by priority).
+- **Feedback loop:** analysts log classification corrections through a form into a spreadsheet; a metrics dashboard tracks volume, average confidence, review rate, and corrections by field.
+
+### Evaluation
+
+Measured against answer keys, not impressions:
+
+| Battery | Score |
+|---|---|
+| 10 tickets, prompt v1 → v2 | 33/40 → 35/40 fields (priority 10/10) |
+| 30 tickets, prompt v8 | 109/120 fields (90.8%) |
+| 30 tickets, prompt v9 | 112/120 fields (93.3%) |
+| 30 tickets, prompt v10 | 112/120 fields (93.3%) |
+| 50 tickets (30 + 20 foreign-trade cases), prompt v10 | 181/200 fields (90.5%) |
+| 50 tickets, prompt v11 | **194/200 fields (97%)** — category 50/50, priority 46/50, sentiment 48/50, missing-info 50/50 |
+
+Each prompt revision targeted the error patterns found in the previous battery (e.g., desperate tone ≠ real criticality, empty report ≠ high priority, DUIMP rejection = system error). Full results in `avaliacao.md`, prompts in `prompts.md`.
+
+### Stack
+
+n8n (Community, self-hosted via Docker) · OpenAI gpt-4o-mini + text-embedding-3-small · Google Sheets (knowledge base + logs, via Apps Script) · Trello · PowerShell test battery.
+
+### Limitations (honest ones)
+
+- Knowledge base is a spreadsheet; retrieval embeds the whole base per ticket — fine at this scale, a vector database would be the production step.
+- Semantic-duplicate history lives in workflow static data (last 100 tickets) and resets if the workflow is re-imported.
+- All test tickets are fictional; the 97% figure is on synthetic data with an answer key, not production traffic.
+
+### Validation highlights (v11)
+
+- **Fallback tested for real:** the classifier model was swapped for an invalid name and a ticket sent through the webhook — the card landed on the Review list with confidence 0.4, classified by deterministic rules only. No ticket lost with the LLM down.
+- **Semantic dedup calibrated:** the initial 0.92 threshold never fired on paraphrases; at 0.80, a reworded DUIMP-rejection ticket matched the original at 0.87 similarity and was flagged for human review.
+- **Dashboard:** 326 tickets logged at v11 publication, average confidence 0.78, 24.8% routed to review, 20.2% missing information.
+
+Portuguese version with screenshots: `README.md`. Full evaluation in `avaliacao.md`, prompts in `prompts.md`, exported workflows in `workflow.json` and `workflow-correcao-feedback.json` (credentials removed; Apps Script URL is a placeholder).
