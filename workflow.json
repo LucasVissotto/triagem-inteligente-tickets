@@ -73,7 +73,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const texto = $input.first().json.text;\nreturn [{ json: JSON.parse(texto) }];"
+        "jsCode": "const bruto = ($input.first().json.text || '').toString();\n\n// Extrai o primeiro bloco {...} mesmo se vier texto extra ou markdown\nlet dados = {};\ntry {\n  const inicio = bruto.indexOf('{');\n  const fim = bruto.lastIndexOf('}');\n  dados = JSON.parse(bruto.slice(inicio, fim + 1));\n} catch (e) {\n  dados = {};\n}\n\nconst categorias = ['acesso_login','erro_sistema','duvida_uso','integracao_api','performance','dados_relatorio','solicitacao_acesso','outro'];\nconst prioridades = ['baixa','media','alta','critica'];\nconst sentimentos = ['neutro','frustrado','irritado'];\n\n// Valores inválidos ou ausentes caem num padrão seguro, sem quebrar o fluxo\nconst categoria = categorias.includes(dados.categoria) ? dados.categoria : 'outro';\nconst prioridade = prioridades.includes(dados.prioridade) ? dados.prioridade : 'media';\nlet sentimento = sentimentos.includes(dados.sentimento) ? dados.sentimento : 'neutro';\nconst causa = (dados.causa_provavel || 'não identificada').toString();\nconst falta = typeof dados.falta_informacao === 'boolean' ? dados.falta_informacao : true;\n\n// Sentimento por regra: tom urgente + descrição curta = irritado,\n// sem depender do modelo (era o erro que sobrava no ticket 8)\nconst sinais = $('PreFiltro').first().json.sinais || {};\nif (sinais.tom_urgente && sinais.impacto === 'baixo') {\n  sentimento = 'irritado';\n}\n\nreturn [{\n  json: {\n    categoria,\n    prioridade,\n    sentimento,\n    causa_provavel: causa,\n    falta_informacao: falta\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -531,7 +531,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "3c535c76-b73d-4002-8c04-045aa0ba5ef4",
+  "versionId": "43c9e1b5-2196-4576-9add-5d0b341fd9a7",
   "meta": {
     "instanceId": "3b5e35ab2af976560771dd34a24e74149284b11f26d3f5f5f1a86867dfb6dbbb"
   },

@@ -138,3 +138,7 @@ Nó Code `PreFiltro` entre o formulário e o classificador, extraindo sinais por
 Teste dirigido nos dois casos decisivos:
 - Ticket 9 (documento, embarque hoje): impacto alto + prazo hoje → erro_sistema/critica/frustrado/false (4/4).
 - Ticket 8 (URGENTE!!! sem descrição): outro/media/neutro/true — prioridade segurada, sem inflar para critica.
+
+### Robustez da saída + sentimento por regra (23/12/2026)
+
+Nó `Classificacao` passou a extrair o JSON mesmo com texto extra/markdown, validar categoria/prioridade/sentimento contra listas permitidas e usar padrões seguros em vez de quebrar o fluxo. Sentimento ganhou regra determinística: tom urgente + impacto baixo = irritado. No ticket 8, o modelo devolveu neutro e a regra corrigiu para irritado na saída — outro/media/irritado/true, 4/4.
