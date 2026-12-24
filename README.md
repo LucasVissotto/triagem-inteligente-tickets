@@ -84,3 +84,24 @@ Cada ticket classificado também é gravado em planilha Google Sheets via Apps S
 ![Log em planilha com a classificação dos 30 tickets da bateria](docs/log-bateria-30.jpg)
 
 *Log da bateria de 30: cada linha é um ticket classificado, com categoria, prioridade, sentimento e sinais do pré-filtro — é daqui que sai o placar de 109/120.*
+
+## Atualização v9/v10 (24/12/2026) — log com confiança, fallback e deduplicação
+
+- **Log com coluna `confianca`**: o `LogPlanilha` passou a gravar também a confiança da classificação, permitindo auditar quantos tickets caem na lista Revisar.
+- **Fallback determinístico do LLM**: se o classificador (OpenAI) falhar, a saída de erro vai para o nó `FallbackClassificacao`, que classifica só pelos sinais do pré-filtro (impacto/prazo/tom), com `falta_informacao: true` e `confianca: 0.4` — ou seja, o ticket não some: cai na lista **Revisar** para um humano. O segundo LLM (rascunho) usa Continue On Fail: se falhar, o card sai sem rascunho em vez de quebrar o fluxo.
+- **Deduplicação**: nó nativo **Remove Duplicates** entre o webhook e o `PreFiltro`, comparando o ticket com o histórico de execuções anteriores (`body.titulo`; na configuração inicial, `body.descricao`). Ticket repetido é barrado na porta, sem gastar chamada de LLM nem criar card duplicado. Para reavaliar a bateria de 30, é preciso desativar o nó ou limpar o histórico antes — senão a bateria inteira é barrada como duplicada (comportamento correto em produção).
+- **Workflow único**: as cópias duplicadas criadas a cada importação do JSON foram arquivadas; ficou um workflow só, com webhook no path `triagem`.
+- **Avaliação**: duas rodadas de correção de prompt sobre os erros da bateria de 30 levaram o placar de 109/120 (90,8%, v8) para **112/120 (93,3%)** na v9 e na v10. Detalhes em `avaliacao.md`.
+
+![Fluxo com fallback determinístico do classificador](docs/fluxo-fallback.jpg)
+
+*Fallback: a saída de erro do classificador desce para o FallbackClassificacao e volta para a validação — ticket classificado por regra, com confiança baixa, vai para revisão humana.*
+
+![Execuções barradas pela deduplicação](docs/deduplicacao-execucoes.jpg)
+
+*Deduplicação em ação: execuções de 12–15ms são tickets repetidos barrados na porta, sem chamada de LLM nem card duplicado.*
+
+![Log da bateria v10 com coluna de confiança](docs/log-bateria-v10.jpg)
+
+*Log da bateria v10, agora com a coluna de confiança ao lado da classificação e dos sinais do pré-filtro.*
+

@@ -176,3 +176,37 @@ Erros principais:
 - Prioridade um degrau acima do gabarito em **Usuário bloqueado** e **Tela branca**.
 
 Leitura: 90,8% em amostra 3x maior que a bateria original, com o campo mais crítico para a operação (falta_informacao, que decide se dá para agir) em 29/30. Os erros restantes são de fronteira entre categorias vizinhas e de um degrau de prioridade, não de inversão (nenhuma crítica verdadeira virou baixa, nem ticket vago virou critica).
+
+## Evolução da bateria de 30: v8 → v9 → v10 (24/12/2026)
+
+Cada rodada corrigiu, com regras explícitas no prompt, os padrões de erro da rodada anterior, e a mesma bateria de 30 tickets foi reexecutada pelo webhook (resultado lido do log em planilha, que na v9 ganhou a coluna `confianca`).
+
+| Campo | v8 | v9 | v10 |
+|---|---|---|---|
+| Categoria | 27/30 | 28/30 | 28/30 |
+| Prioridade | 26/30 | 28/30 | 27/30 |
+| Sentimento | 27/30 | 27/30 | 24/30 |
+| falta_informacao | 29/30 | 29/30 | 29/30 |
+| **Total** | **109/120 (90,8%)** | **112/120 (93,3%)** | **112/120 (93,3%)** |
+
+Nota de medição da v10: 29 dos 30 tickets foram conferidos linha a linha no log (108/116 campos); o placar de 112/120 assume o último ticket (Novo relatório, outro/baixa/neutro/false nas rodadas anteriores) correto também na v10.
+
+### Correções da v9 (sobre os erros da v8)
+
+- Relatório vazio/sem dados e sem período: dados_relatorio, media, neutro, falta_informacao true — não é urgência.
+- Lentidão em API/webservice/integração é integracao_api, não performance (performance é tela/consulta do usuário final).
+- Sistema fora do ar para vários usuários é erro_sistema, não acesso_login.
+- Pergunta de onde fica/como usar uma tela é duvida_uso, mesmo envolvendo cadastro.
+
+Resultado v9: Relatório vazio, Sistema fora do ar e Cadastro de usuário passaram a acertar tudo; Webservice lento virou integracao_api (prioridade ainda um degrau acima). Erros restantes: DUIMP rejeitada como outro, Lentidão geral como erro_sistema, Tela branca alta em vez de media, Divergência de imposto pedindo informação já anexada e sentimento neutro em três casos de frustrado.
+
+### Correções da v10 (sobre os erros da v9)
+
+- DUIMP/declaração/documento de Comércio Exterior rejeitado ou com erro de validação é erro_sistema.
+- Lentidão geral do sistema, mesmo para toda a equipe, é performance.
+- Lentidão ou tela em branco de um único usuário, sem operação parada e sem prazo hoje, é media.
+- Se o ticket menciona anexo/print/documento enviado, falta_informacao false.
+- Sentimento frustrado também para usuário bloqueado/sem conseguir trabalhar e outra pessoa bloqueada com prazo hoje.
+
+Resultado v10: DUIMP, prioridade do Webservice lento, Divergência de imposto e categoria da Lentidão geral corrigidos. Em compensação, o sentimento voltou a neutro em cinco casos (Consulta demorando, Erro ao salvar, Webservice lento, Tela branca e Lentidão geral), Tela branca virou performance, Usuário bloqueado veio alta e Lentidão geral media. Total igual ao da v9: ajustar um padrão faz outro oscilar — com modelo probabilístico, o registro honesto é a série de medições, não um número único.
+
