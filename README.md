@@ -68,3 +68,19 @@ Cada ticket classificado também é gravado em planilha Google Sheets via Apps S
 - **Confiança**: o classificador devolve também `confianca` (0 a 1). Como o modelo se declara confiante demais em ticket vago, há teto determinístico: se falta informação ou a descrição é curta, confiança máxima de 0.5. Abaixo de 0.6, o card vai para a lista **Revisar** do Trello (primeira regra do Switch) em vez de entrar na fila de prioridade como certeza.
 - **Entrada por webhook**: além do formulário, o fluxo aceita tickets via Webhook (o `PreFiltro` lê os dois formatos), o que permitiu automatizar a avaliação.
 - **Bateria de 30 tickets**: script PowerShell (`scripts/rodar-bateria-30.ps1`) dispara 30 tickets com gabarito pelo webhook e o resultado é lido do log em planilha. Resultado: categoria 27/30, prioridade 26/30, sentimento 27/30, falta_informacao 29/30 — **109/120 campos (90,8%)**. Detalhes e erros em `avaliacao.md`.
+
+![Fluxo v8 no n8n: formulário e webhook, PreFiltro, classificação, log e Switch com cinco saídas](docs/fluxo-n8n-v8.jpg)
+
+*Fluxo v8: duas entradas (formulário e webhook), pré-filtro determinístico, log em planilha e Switch com a regra de confiança antes das prioridades.*
+
+![Card de ticket vago na lista Revisar do Trello](docs/card-revisar.jpg)
+
+*Ticket vago (“Não está funcionando direito aqui”) com confiança abaixo de 0.6: card cai na lista Revisar, com rascunho pedindo mais detalhes.*
+
+![Script PowerShell disparando a bateria de 30 tickets](docs/bateria-powershell.jpg)
+
+*Bateria automatizada: script PowerShell envia os 30 tickets um a um para o webhook.*
+
+![Log em planilha com a classificação dos 30 tickets da bateria](docs/log-bateria-30.jpg)
+
+*Log da bateria de 30: cada linha é um ticket classificado, com categoria, prioridade, sentimento e sinais do pré-filtro — é daqui que sai o placar de 109/120.*
