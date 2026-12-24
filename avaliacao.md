@@ -146,3 +146,7 @@ Nó `Classificacao` passou a extrair o JSON mesmo com texto extra/markdown, vali
 ### Log de execuções em planilha (23/12/2026)
 
 Nó `LogPlanilha` em paralelo com o Switch, após o ResumoFinal: POST para Apps Script que grava cada ticket em planilha Google Sheets (data/hora, título, categoria, prioridade, sentimento, falta_informacao e sinais do pré-filtro), com Continue On Fail para nunca travar a criação do card. Primeira linha validada com o ticket 8. No workflow.json público, a URL de implantação é substituída por placeholder.
+
+### Redação de dados sensíveis (23/12/2026)
+
+O PreFiltro passou a mascarar e-mail, CPF, CNPJ e telefone (`[email]`, `[cpf]`, `[cnpj]`, `[telefone]`) antes de qualquer chamada ao LLM; card e log também recebem só o texto limpo. Validado com ticket fictício contendo os três dados.

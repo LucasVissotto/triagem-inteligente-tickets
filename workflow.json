@@ -369,7 +369,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const titulo = ($json.titulo || '').toString();\nconst descricao = ($json.descricao || '').toString();\nconst texto = (titulo + ' ' + descricao).toLowerCase();\n\n// IMPACTO: o que parou / quem está bloqueado\nconst impactoAlto = /(operação parada|operacao parada|parou|parada|ninguém consegue|ninguem consegue|todos|integração parou|integracao parou|não transmite|nao transmite|bloqueado|sem acesso)/.test(texto);\nconst impactoMedio = /(erro|falha|lento|demora|não consigo|nao consigo|divergente|não bate|nao bate)/.test(texto);\n\n// PRAZO: quando vence\nconst prazoHoje = /(hoje|agora|às \\d|as \\d|embarque|daqui a|urgente hoje)/.test(texto);\nconst prazoCurto = /(amanhã|amanha|reunião|reuniao|segunda|prazo)/.test(texto);\n\n// TOM: urgência só na escrita, sem impacto descrito\nconst tomUrgente = /(urgente|!!!|ajuda agora)/.test(texto);\nconst descricaoCurta = descricao.trim().length < 30;\n\nreturn [{\n  json: {\n    titulo,\n    descricao,\n    sinais: {\n      impacto: impactoAlto ? 'alto' : (impactoMedio ? 'medio' : 'baixo'),\n      prazo: prazoHoje ? 'hoje' : (prazoCurto ? 'curto' : 'sem_prazo'),\n      tom_urgente: tomUrgente,\n      descricao_curta: descricaoCurta\n    }\n  }\n}];"
+        "jsCode": "const titulo = ($json.titulo || '').toString();\nconst descricao = ($json.descricao || '').toString();\nconst texto = (titulo + ' ' + descricao).toLowerCase();\n\n// IMPACTO: o que parou / quem está bloqueado\nconst impactoAlto = /(operação parada|operacao parada|parou|parada|ninguém consegue|ninguem consegue|todos|integração parou|integracao parou|não transmite|nao transmite|bloqueado|sem acesso)/.test(texto);\nconst impactoMedio = /(erro|falha|lento|demora|não consigo|nao consigo|divergente|não bate|nao bate)/.test(texto);\n\n// PRAZO: quando vence\nconst prazoHoje = /(hoje|agora|às \\d|as \\d|embarque|daqui a|urgente hoje)/.test(texto);\nconst prazoCurto = /(amanhã|amanha|reunião|reuniao|segunda|prazo)/.test(texto);\n\n// TOM: urgência só na escrita, sem impacto descrito\nconst tomUrgente = /(urgente|!!!|ajuda agora)/.test(texto);\nconst descricaoCurta = descricao.trim().length < 30;\n\n// Redação de dados sensíveis: nada disso vai para o LLM nem para o card\nfunction limpar(texto) {\n  return texto\n    .replace(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g, '[email]')\n    .replace(/\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}/g, '[cpf]')\n    .replace(/\\d{2}\\.\\d{3}\\.\\d{3}\\/\\d{4}-\\d{2}/g, '[cnpj]')\n    .replace(/\\(?\\d{2}\\)?\\s?9?\\d{4}[- ]\\d{4}/g, '[telefone]');\n}\nconst tituloLimpo = limpar(titulo);\nconst descricaoLimpa = limpar(descricao);\n\nreturn [{\n  json: {\n    titulo: tituloLimpo,\n    descricao: descricaoLimpa,\n    sinais: {\n      impacto: impactoAlto ? 'alto' : (impactoMedio ? 'medio' : 'baixo'),\n      prazo: prazoHoje ? 'hoje' : (prazoCurto ? 'curto' : 'sem_prazo'),\n      tom_urgente: tomUrgente,\n      descricao_curta: descricaoCurta\n    }\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -555,7 +555,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "b3015300-daf0-4fc7-9960-cc0822e572cc",
+  "versionId": "6b174ff3-60f3-45f4-b7ce-2346cc7d4885",
   "meta": {
     "instanceId": "3b5e35ab2af976560771dd34a24e74149284b11f26d3f5f5f1a86867dfb6dbbb"
   },
