@@ -142,3 +142,7 @@ Teste dirigido nos dois casos decisivos:
 ### Robustez da saída + sentimento por regra (23/12/2026)
 
 Nó `Classificacao` passou a extrair o JSON mesmo com texto extra/markdown, validar categoria/prioridade/sentimento contra listas permitidas e usar padrões seguros em vez de quebrar o fluxo. Sentimento ganhou regra determinística: tom urgente + impacto baixo = irritado. No ticket 8, o modelo devolveu neutro e a regra corrigiu para irritado na saída — outro/media/irritado/true, 4/4.
+
+### Log de execuções em planilha (23/12/2026)
+
+Nó `LogPlanilha` em paralelo com o Switch, após o ResumoFinal: POST para Apps Script que grava cada ticket em planilha Google Sheets (data/hora, título, categoria, prioridade, sentimento, falta_informacao e sinais do pré-filtro), com Continue On Fail para nunca travar a criação do card. Primeira linha validada com o ticket 8. No workflow.json público, a URL de implantação é substituída por placeholder.

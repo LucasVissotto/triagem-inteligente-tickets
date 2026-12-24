@@ -60,3 +60,6 @@ Principais achados:
 ## Atualização v3 (23/12/2026) — pré-filtro determinístico
 
 Entre o formulário e o classificador entrou um nó Code `PreFiltro` que extrai, por regras fixas e sem IA, sinais de **impacto** (alto/medio/baixo) e **prazo** (hoje/curto/sem_prazo), além de tom urgente e descrição curta. O prompt do classificador usa esses sinais separando impacto de prazo: **critica somente com impacto alto e prazo hoje**; impacto alto sem prazo hoje é alta; urgência só no tom, sem impacto descrito, não eleva a prioridade. Validado nos dois casos decisivos da bateria: documento com embarque hoje → critica; “URGENTE!!!” sem descrição → media.
+## Log de execuções
+
+Cada ticket classificado também é gravado em planilha Google Sheets via Apps Script (nó `LogPlanilha`, em paralelo com a criação do card e com Continue On Fail): data/hora, título, classificação e sinais do pré-filtro. Isso permite medir a taxa de acerto ao longo do tempo, não só na bateria de testes. No `workflow.json` publicado, a URL do Apps Script é um placeholder (`SEU_ID_DE_IMPLANTACAO`).

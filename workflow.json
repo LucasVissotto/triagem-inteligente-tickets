@@ -379,6 +379,25 @@
       ],
       "id": "73a6cebf-1310-4836-af44-e2f9f0a5b515",
       "name": "PreFiltro"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://script.google.com/macros/s/SEU_ID_DE_IMPLANTACAO/exec",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"titulo\": \"{{ $json.titulo }}\",\n  \"categoria\": \"{{ $json.categoria }}\",\n  \"prioridade\": \"{{ $json.prioridade }}\",\n  \"sentimento\": \"{{ $json.sentimento }}\",\n  \"falta_informacao\": {{ $json.falta_informacao }},\n  \"impacto\": \"{{ $('PreFiltro').first().json.sinais.impacto }}\",\n  \"prazo\": \"{{ $('PreFiltro').first().json.sinais.prazo }}\",\n  \"tom_urgente\": {{ $('PreFiltro').first().json.sinais.tom_urgente }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1824,
+        448
+      ],
+      "id": "1d0ea5c5-993c-403d-b195-0a70342b4ed4",
+      "name": "LogPlanilha",
+      "retryOnFail": true
     }
   ],
   "pinData": {},
@@ -478,6 +497,11 @@
             "node": "Switch",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "LogPlanilha",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -531,7 +555,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "43c9e1b5-2196-4576-9add-5d0b341fd9a7",
+  "versionId": "b3015300-daf0-4fc7-9960-cc0822e572cc",
   "meta": {
     "instanceId": "3b5e35ab2af976560771dd34a24e74149284b11f26d3f5f5f1a86867dfb6dbbb"
   },
