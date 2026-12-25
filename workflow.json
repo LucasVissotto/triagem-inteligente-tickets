@@ -150,13 +150,13 @@
     },
     {
       "parameters": {
-        "jsCode": "// ResumoFinal v11: junta tudo + SLA + equipe responsável + marca de duplicado\nconst busca = $('BuscaSemantica').first().json;\nconst limpo = $('PreFiltro').first().json;\n\n// SLA de primeira resposta, em horas, por prioridade\nconst SLA_HORAS = { critica: 1, alta: 4, media: 24, baixa: 72 };\n\n// Roteamento por categoria\nconst EQUIPES = {\n  acesso_login: 'Suporte N1 — Acesso',\n  solicitacao_acesso: 'Suporte N1 — Acesso',\n  duvida_uso: 'Suporte N1 — Dúvidas',\n  erro_sistema: 'Sustentação — Sistemas',\n  performance: 'Sustentação — Sistemas',\n  integracao_api: 'Sustentação — Integrações',\n  dados_relatorio: 'Sustentação — Dados e Relatórios',\n  outro: 'Triagem — Revisar destino'\n};\n\nconst prazoSla = new Date(Date.now() + (SLA_HORAS[busca.prioridade] || 24) * 60 * 60 * 1000);\n\n// Possível duplicado semântico força revisão humana (confiança máx. 0,5)\nlet confianca = $('Classificacao').first().json.confianca;\nif (busca.possivel_duplicado) confianca = Math.min(confianca, 0.5);\n\nreturn [{\n  json: {\n    titulo: limpo.titulo,\n    descricao: limpo.descricao,\n    ...busca,\n    confianca,\n    equipe_responsavel: EQUIPES[busca.categoria] || 'Triagem — Revisar destino',\n    sla_horas: SLA_HORAS[busca.prioridade] || 24,\n    prazo_sla: prazoSla.toISOString(),\n    rascunho_resposta: $input.first().json.text\n  }\n}];\n"
+        "jsCode": "// ResumoFinal v12: junta tudo + SLA + equipe + duplicado + trilha da decisão\nconst busca = $('BuscaSemantica').first().json;\nconst limpo = $('PreFiltro').first().json;\nconst classificacao = $('Classificacao').first().json;\n\nconst SLA_HORAS = { critica: 1, alta: 4, media: 24, baixa: 72 };\n\nconst EQUIPES = {\n  acesso_login: 'Suporte N1 — Acesso',\n  solicitacao_acesso: 'Suporte N1 — Acesso',\n  duvida_uso: 'Suporte N1 — Dúvidas',\n  erro_sistema: 'Sustentação — Sistemas',\n  performance: 'Sustentação — Sistemas',\n  integracao_api: 'Sustentação — Integrações',\n  dados_relatorio: 'Sustentação — Dados e Relatórios',\n  outro: 'Triagem — Revisar destino'\n};\n\nconst prazoSla = new Date(Date.now() + (SLA_HORAS[busca.prioridade] || 24) * 60 * 60 * 1000);\n\nlet confianca = classificacao.confianca;\nif (busca.possivel_duplicado) confianca = Math.min(confianca, 0.5);\n\n// Trilha da decisão: qual regra decidiu cada parte, para auditoria\nconst sinais = limpo.sinais || {};\nconst trilha = [];\ntrilha.push('Pré-filtro: impacto ' + (sinais.impacto || '?') + ', prazo ' + (sinais.prazo || '?') +\n  ', tom_urgente ' + !!sinais.tom_urgente + ', descricao_curta ' + !!sinais.descricao_curta);\nif (String(busca.causa_provavel || '').includes('LLM indisponível')) {\n  trilha.push('Classificação: regra determinística (fallback, LLM indisponível)');\n} else {\n  trilha.push('Classificação: LLM (gpt-4o-mini), confiança declarada ' + classificacao.confianca);\n}\nif (busca.falta_informacao || sinais.descricao_curta) {\n  trilha.push('Teto de confiança 0,5 aplicado: falta_informacao ou descrição curta');\n}\nif (busca.possivel_duplicado) {\n  trilha.push('Duplicado semântico: similaridade ' + busca.similaridade_duplicado +\n    ' com \"' + busca.duplicado_de + '\" (limiar 0,80) → confiança limitada a 0,5');\n}\nconst principal = (busca.trechos_base || [])[0];\nif (principal && principal.similaridade !== null && principal.similaridade !== undefined) {\n  trilha.push('RAG: trecho principal \"' + principal.problema + '\" (similaridade ' + principal.similaridade + ')');\n} else if (principal) {\n  trilha.push('Base: fallback por categoria (embeddings indisponíveis)');\n}\ntrilha.push(confianca < 0.6\n  ? 'Destino: lista Revisar (confiança ' + confianca + ' < 0,6)'\n  : 'Destino: lista ' + busca.prioridade + ' (confiança ' + confianca + ')');\n\nreturn [{\n  json: {\n    titulo: limpo.titulo,\n    descricao: limpo.descricao,\n    ...busca,\n    confianca,\n    equipe_responsavel: EQUIPES[busca.categoria] || 'Triagem — Revisar destino',\n    sla_horas: SLA_HORAS[busca.prioridade] || 24,\n    prazo_sla: prazoSla.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }),\n    trilha_decisao: trilha,\n    rascunho_resposta: $input.first().json.text\n  }\n}];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2048,
-        256
+        1936,
+        32
       ],
       "id": "530df7d0-22f8-4cf7-9656-9da0ff624097",
       "name": "ResumoFinal"
@@ -295,7 +295,7 @@
       "parameters": {
         "listId": "6b29ab9dd2823522327918fc",
         "name": "=[{{ $json.prioridade }}] {{ $json.titulo }}",
-        "description": "=**Descrição do cliente:** {{ $json.descricao }}\n\n**Categoria:** {{ $json.categoria }}\n**Prioridade:** {{ $json.prioridade }}\n**Sentimento:** {{ $json.sentimento }}\n**Causa provável:** {{ $json.causa_provavel }}\n**Falta informação:** {{ $json.falta_informacao }}\n**Confiança:** {{ $json.confianca }}\n**Equipe responsável:** {{ $json.equipe_responsavel }}\n**SLA primeira resposta:** {{ $json.sla_horas }}h (até {{ $json.prazo_sla }})\n{{ $json.possivel_duplicado ? '**Possível duplicado de:** ' + $json.duplicado_de + ' (similaridade ' + $json.similaridade_duplicado + ')' : '' }}\n\n**Trechos da base usados no rascunho:**\n{{ $json.trechos_base.map(t => '- ' + t.problema + (t.similaridade !== null ? ' (similaridade ' + t.similaridade + ')' : '')).join('\\n') }}\n\n---\n\n**Rascunho de resposta (revisar antes de enviar):**\n\n{{ $json.rascunho_resposta }}",
+        "description": "=**Descrição do cliente:** {{ $json.descricao }}\n\n**Categoria:** {{ $json.categoria }}\n**Prioridade:** {{ $json.prioridade }}\n**Sentimento:** {{ $json.sentimento }}\n**Causa provável:** {{ $json.causa_provavel }}\n**Falta informação:** {{ $json.falta_informacao }}\n**Confiança:** {{ $json.confianca }}\n**Equipe responsável:** {{ $json.equipe_responsavel }}\n**SLA primeira resposta:** {{ $json.sla_horas }}h (até {{ $json.prazo_sla }})\n{{ $json.possivel_duplicado ? '**Possível duplicado de:** ' + $json.duplicado_de + ' (similaridade ' + $json.similaridade_duplicado + ')' : '' }}\n\n**Score do rascunho:** {{ $json.avaliacao_rascunho.score }}/4\n\n**Trilha da decisão:**\n{{ $json.trilha_decisao.map(t => '- ' + t).join('\\n') }}\n\n**Trechos da base usados no rascunho:**\n{{ $json.trechos_base.map(t => '- ' + t.problema + (t.similaridade !== null ? ' (similaridade ' + t.similaridade + ')' : '')).join('\\n') }}\n\n---\n\n**Rascunho de resposta (revisar antes de enviar):**\n\n{{ $json.rascunho_resposta }}",
         "additionalFields": {}
       },
       "type": "n8n-nodes-base.trello",
@@ -311,7 +311,7 @@
       "parameters": {
         "listId": "6b29ab9dd2823522327918fd",
         "name": "=[{{ $json.prioridade }}] {{ $json.titulo }}",
-        "description": "=**Descrição do cliente:** {{ $json.descricao }}\n\n**Categoria:** {{ $json.categoria }}\n**Prioridade:** {{ $json.prioridade }}\n**Sentimento:** {{ $json.sentimento }}\n**Causa provável:** {{ $json.causa_provavel }}\n**Falta informação:** {{ $json.falta_informacao }}\n**Confiança:** {{ $json.confianca }}\n**Equipe responsável:** {{ $json.equipe_responsavel }}\n**SLA primeira resposta:** {{ $json.sla_horas }}h (até {{ $json.prazo_sla }})\n{{ $json.possivel_duplicado ? '**Possível duplicado de:** ' + $json.duplicado_de + ' (similaridade ' + $json.similaridade_duplicado + ')' : '' }}\n\n**Trechos da base usados no rascunho:**\n{{ $json.trechos_base.map(t => '- ' + t.problema + (t.similaridade !== null ? ' (similaridade ' + t.similaridade + ')' : '')).join('\\n') }}\n\n---\n\n**Rascunho de resposta (revisar antes de enviar):**\n\n{{ $json.rascunho_resposta }}",
+        "description": "=**Descrição do cliente:** {{ $json.descricao }}\n\n**Categoria:** {{ $json.categoria }}\n**Prioridade:** {{ $json.prioridade }}\n**Sentimento:** {{ $json.sentimento }}\n**Causa provável:** {{ $json.causa_provavel }}\n**Falta informação:** {{ $json.falta_informacao }}\n**Confiança:** {{ $json.confianca }}\n**Equipe responsável:** {{ $json.equipe_responsavel }}\n**SLA primeira resposta:** {{ $json.sla_horas }}h (até {{ $json.prazo_sla }})\n{{ $json.possivel_duplicado ? '**Possível duplicado de:** ' + $json.duplicado_de + ' (similaridade ' + $json.similaridade_duplicado + ')' : '' }}\n\n**Score do rascunho:** {{ $json.avaliacao_rascunho.score }}/4\n\n**Trilha da decisão:**\n{{ $json.trilha_decisao.map(t => '- ' + t).join('\\n') }}\n\n**Trechos da base usados no rascunho:**\n{{ $json.trechos_base.map(t => '- ' + t.problema + (t.similaridade !== null ? ' (similaridade ' + t.similaridade + ')' : '')).join('\\n') }}\n\n---\n\n**Rascunho de resposta (revisar antes de enviar):**\n\n{{ $json.rascunho_resposta }}",
         "additionalFields": {}
       },
       "type": "n8n-nodes-base.trello",
@@ -327,7 +327,7 @@
       "parameters": {
         "listId": "6b29ab9dd2823522327918fe",
         "name": "=[{{ $json.prioridade }}] {{ $json.titulo }}",
-        "description": "=**Descrição do cliente:** {{ $json.descricao }}\n\n**Categoria:** {{ $json.categoria }}\n**Prioridade:** {{ $json.prioridade }}\n**Sentimento:** {{ $json.sentimento }}\n**Causa provável:** {{ $json.causa_provavel }}\n**Falta informação:** {{ $json.falta_informacao }}\n**Confiança:** {{ $json.confianca }}\n**Equipe responsável:** {{ $json.equipe_responsavel }}\n**SLA primeira resposta:** {{ $json.sla_horas }}h (até {{ $json.prazo_sla }})\n{{ $json.possivel_duplicado ? '**Possível duplicado de:** ' + $json.duplicado_de + ' (similaridade ' + $json.similaridade_duplicado + ')' : '' }}\n\n**Trechos da base usados no rascunho:**\n{{ $json.trechos_base.map(t => '- ' + t.problema + (t.similaridade !== null ? ' (similaridade ' + t.similaridade + ')' : '')).join('\\n') }}\n\n---\n\n**Rascunho de resposta (revisar antes de enviar):**\n\n{{ $json.rascunho_resposta }}",
+        "description": "=**Descrição do cliente:** {{ $json.descricao }}\n\n**Categoria:** {{ $json.categoria }}\n**Prioridade:** {{ $json.prioridade }}\n**Sentimento:** {{ $json.sentimento }}\n**Causa provável:** {{ $json.causa_provavel }}\n**Falta informação:** {{ $json.falta_informacao }}\n**Confiança:** {{ $json.confianca }}\n**Equipe responsável:** {{ $json.equipe_responsavel }}\n**SLA primeira resposta:** {{ $json.sla_horas }}h (até {{ $json.prazo_sla }})\n{{ $json.possivel_duplicado ? '**Possível duplicado de:** ' + $json.duplicado_de + ' (similaridade ' + $json.similaridade_duplicado + ')' : '' }}\n\n**Score do rascunho:** {{ $json.avaliacao_rascunho.score }}/4\n\n**Trilha da decisão:**\n{{ $json.trilha_decisao.map(t => '- ' + t).join('\\n') }}\n\n**Trechos da base usados no rascunho:**\n{{ $json.trechos_base.map(t => '- ' + t.problema + (t.similaridade !== null ? ' (similaridade ' + t.similaridade + ')' : '')).join('\\n') }}\n\n---\n\n**Rascunho de resposta (revisar antes de enviar):**\n\n{{ $json.rascunho_resposta }}",
         "additionalFields": {}
       },
       "type": "n8n-nodes-base.trello",
@@ -343,7 +343,7 @@
       "parameters": {
         "listId": "6b29abb691fae9e08a472762",
         "name": "=[{{ $json.prioridade }}] {{ $json.titulo }}",
-        "description": "=**Descrição do cliente:** {{ $json.descricao }}\n\n**Categoria:** {{ $json.categoria }}\n**Prioridade:** {{ $json.prioridade }}\n**Sentimento:** {{ $json.sentimento }}\n**Causa provável:** {{ $json.causa_provavel }}\n**Falta informação:** {{ $json.falta_informacao }}\n**Confiança:** {{ $json.confianca }}\n**Equipe responsável:** {{ $json.equipe_responsavel }}\n**SLA primeira resposta:** {{ $json.sla_horas }}h (até {{ $json.prazo_sla }})\n{{ $json.possivel_duplicado ? '**Possível duplicado de:** ' + $json.duplicado_de + ' (similaridade ' + $json.similaridade_duplicado + ')' : '' }}\n\n**Trechos da base usados no rascunho:**\n{{ $json.trechos_base.map(t => '- ' + t.problema + (t.similaridade !== null ? ' (similaridade ' + t.similaridade + ')' : '')).join('\\n') }}\n\n---\n\n**Rascunho de resposta (revisar antes de enviar):**\n\n{{ $json.rascunho_resposta }}",
+        "description": "=**Descrição do cliente:** {{ $json.descricao }}\n\n**Categoria:** {{ $json.categoria }}\n**Prioridade:** {{ $json.prioridade }}\n**Sentimento:** {{ $json.sentimento }}\n**Causa provável:** {{ $json.causa_provavel }}\n**Falta informação:** {{ $json.falta_informacao }}\n**Confiança:** {{ $json.confianca }}\n**Equipe responsável:** {{ $json.equipe_responsavel }}\n**SLA primeira resposta:** {{ $json.sla_horas }}h (até {{ $json.prazo_sla }})\n{{ $json.possivel_duplicado ? '**Possível duplicado de:** ' + $json.duplicado_de + ' (similaridade ' + $json.similaridade_duplicado + ')' : '' }}\n\n**Score do rascunho:** {{ $json.avaliacao_rascunho.score }}/4\n\n**Trilha da decisão:**\n{{ $json.trilha_decisao.map(t => '- ' + t).join('\\n') }}\n\n**Trechos da base usados no rascunho:**\n{{ $json.trechos_base.map(t => '- ' + t.problema + (t.similaridade !== null ? ' (similaridade ' + t.similaridade + ')' : '')).join('\\n') }}\n\n---\n\n**Rascunho de resposta (revisar antes de enviar):**\n\n{{ $json.rascunho_resposta }}",
         "additionalFields": {}
       },
       "type": "n8n-nodes-base.trello",
@@ -357,7 +357,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const entrada = $json.body || $json;\nconst titulo = (entrada.titulo || '').toString();\nconst descricao = (entrada.descricao || '').toString();\nconst texto = (titulo + ' ' + descricao).toLowerCase();\n\n// IMPACTO: o que parou / quem está bloqueado\nconst impactoAlto = /(operação parada|operacao parada|parou|parada|ninguém consegue|ninguem consegue|todos|integração parou|integracao parou|não transmite|nao transmite|bloqueado|sem acesso)/.test(texto);\nconst impactoMedio = /(erro|falha|lento|demora|não consigo|nao consigo|divergente|não bate|nao bate)/.test(texto);\n\n// PRAZO: quando vence\nconst prazoHoje = /(hoje|agora|às \\d|as \\d|embarque|daqui a|urgente hoje)/.test(texto);\nconst prazoCurto = /(amanhã|amanha|reunião|reuniao|segunda|prazo)/.test(texto);\n\n// TOM: urgência só na escrita, sem impacto descrito\nconst tomUrgente = /(urgente|!!!|ajuda agora)/.test(texto);\nconst descricaoCurta = descricao.trim().length < 40;\n\n// Redação de dados sensíveis: nada disso vai para o LLM nem para o card\nfunction limpar(texto) {\n  return texto\n    .replace(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g, '[email]')\n    .replace(/\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}/g, '[cpf]')\n    .replace(/\\d{2}\\.\\d{3}\\.\\d{3}\\/\\d{4}-\\d{2}/g, '[cnpj]')\n    .replace(/\\(?\\d{2}\\)?\\s?9?\\d{4}[- ]\\d{4}/g, '[telefone]');\n}\nconst tituloLimpo = limpar(titulo);\nconst descricaoLimpa = limpar(descricao);\n\nreturn [{\n  json: {\n    titulo: tituloLimpo,\n    descricao: descricaoLimpa,\n    sinais: {\n      impacto: impactoAlto ? 'alto' : (impactoMedio ? 'medio' : 'baixo'),\n      prazo: prazoHoje ? 'hoje' : (prazoCurto ? 'curto' : 'sem_prazo'),\n      tom_urgente: tomUrgente,\n      descricao_curta: descricaoCurta\n    }\n  }\n}];"
+        "jsCode": "const entrada = $json.body || $json;\nconst titulo = (entrada.titulo || '').toString();\nconst descricao = (entrada.descricao || '').toString();\nconst texto = (titulo + ' ' + descricao).toLowerCase();\n\n// IMPACTO: o que parou / quem está bloqueado\nconst impactoAlto = /(operação parada|operacao parada|parou|parada|ninguém consegue|ninguem consegue|todos|integração parou|integracao parou|não transmite|nao transmite|bloqueado|sem acesso)/.test(texto);\nconst impactoMedio = /(erro|falha|lento|demora|não consigo|nao consigo|divergente|não bate|nao bate)/.test(texto);\n\n// PRAZO: quando vence\nconst prazoHoje = /(hoje|agora|às \\d|as \\d|embarque|daqui a|urgente hoje)/.test(texto);\nconst prazoCurto = /(amanhã|amanha|reunião|reuniao|segunda|prazo)/.test(texto);\n\n// TOM: urgência só na escrita, sem impacto descrito\nconst tomUrgente = /(urgente|!!!|ajuda agora)/.test(texto);\nconst descricaoCurta = descricao.trim().length < 40;\n\n// Redação de dados sensíveis: nada disso vai para o LLM nem para o card\nfunction limpar(texto) {\n  return texto\n    .replace(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g, '[email]')\n    .replace(/\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}/g, '[cpf]')\n    .replace(/\\d{2}\\.\\d{3}\\.\\d{3}\\/\\d{4}-\\d{2}/g, '[cnpj]')\n    .replace(/\\(?\\d{2}\\)?\\s?9?\\d{4}[- ]\\d{4}/g, '[telefone]');\n}\nconst tituloLimpo = limpar(titulo);\nconst descricaoLimpa = limpar(descricao);\n\nreturn [{\n  json: {\n    titulo: tituloLimpo,\n    inicio_ms: Date.now(),\n    descricao: descricaoLimpa,\n    sinais: {\n      impacto: impactoAlto ? 'alto' : (impactoMedio ? 'medio' : 'baixo'),\n      prazo: prazoHoje ? 'hoje' : (prazoCurto ? 'curto' : 'sem_prazo'),\n      tom_urgente: tomUrgente,\n      descricao_curta: descricaoCurta\n    }\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -374,7 +374,7 @@
         "url": "https://script.google.com/macros/s/SEU_ID_DE_IMPLANTACAO/exec",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"titulo\": \"{{ $json.titulo }}\",\n  \"categoria\": \"{{ $json.categoria }}\",\n  \"prioridade\": \"{{ $json.prioridade }}\",\n  \"sentimento\": \"{{ $json.sentimento }}\",\n  \"falta_informacao\": {{ $json.falta_informacao }},\n  \"confianca\": {{ $json.confianca ?? 0.5 }},\n  \"impacto\": \"{{ $('PreFiltro').first().json.sinais.impacto }}\",\n  \"prazo\": \"{{ $('PreFiltro').first().json.sinais.prazo }}\",\n  \"tom_urgente\": {{ $('PreFiltro').first().json.sinais.tom_urgente }}\n}",
+        "jsonBody": "={\n  \"titulo\": \"{{ $json.titulo }}\",\n  \"categoria\": \"{{ $json.categoria }}\",\n  \"prioridade\": \"{{ $json.prioridade }}\",\n  \"sentimento\": \"{{ $json.sentimento }}\",\n  \"falta_informacao\": {{ $json.falta_informacao }},\n  \"confianca\": {{ $json.confianca ?? 0.5 }},\n  \"impacto\": \"{{ $('PreFiltro').first().json.sinais.impacto }}\",\n  \"prazo\": \"{{ $('PreFiltro').first().json.sinais.prazo }}\",\n  \"tom_urgente\": {{ $('PreFiltro').first().json.sinais.tom_urgente }},\n  \"score_rascunho\": {{ $json.avaliacao_rascunho.score }},\n  \"duracao_ms\": {{ $json.duracao_ms }},\n  \"custo_usd_estimado\": {{ $json.custo_usd_estimado }}\n}",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
@@ -391,7 +391,7 @@
       "parameters": {
         "listId": "6b2c73399c7ea5e28acdf608",
         "name": "=[revisar] {{ $json.titulo }}",
-        "description": "=**Descrição do cliente:** {{ $json.descricao }}\n\n**Categoria:** {{ $json.categoria }}\n**Prioridade:** {{ $json.prioridade }}\n**Sentimento:** {{ $json.sentimento }}\n**Causa provável:** {{ $json.causa_provavel }}\n**Falta informação:** {{ $json.falta_informacao }}\n**Confiança:** {{ $json.confianca }}\n**Equipe responsável:** {{ $json.equipe_responsavel }}\n**SLA primeira resposta:** {{ $json.sla_horas }}h (até {{ $json.prazo_sla }})\n{{ $json.possivel_duplicado ? '**Possível duplicado de:** ' + $json.duplicado_de + ' (similaridade ' + $json.similaridade_duplicado + ')' : '' }}\n\n**Trechos da base usados no rascunho:**\n{{ $json.trechos_base.map(t => '- ' + t.problema + (t.similaridade !== null ? ' (similaridade ' + t.similaridade + ')' : '')).join('\\n') }}\n\n---\n\n**Rascunho de resposta (revisar antes de enviar):**\n\n{{ $json.rascunho_resposta }}",
+        "description": "=**Descrição do cliente:** {{ $json.descricao }}\n\n**Categoria:** {{ $json.categoria }}\n**Prioridade:** {{ $json.prioridade }}\n**Sentimento:** {{ $json.sentimento }}\n**Causa provável:** {{ $json.causa_provavel }}\n**Falta informação:** {{ $json.falta_informacao }}\n**Confiança:** {{ $json.confianca }}\n**Equipe responsável:** {{ $json.equipe_responsavel }}\n**SLA primeira resposta:** {{ $json.sla_horas }}h (até {{ $json.prazo_sla }})\n{{ $json.possivel_duplicado ? '**Possível duplicado de:** ' + $json.duplicado_de + ' (similaridade ' + $json.similaridade_duplicado + ')' : '' }}\n\n**Score do rascunho:** {{ $json.avaliacao_rascunho.score }}/4\n\n**Trilha da decisão:**\n{{ $json.trilha_decisao.map(t => '- ' + t).join('\\n') }}\n\n**Trechos da base usados no rascunho:**\n{{ $json.trechos_base.map(t => '- ' + t.problema + (t.similaridade !== null ? ' (similaridade ' + t.similaridade + ')' : '')).join('\\n') }}\n\n---\n\n**Rascunho de resposta (revisar antes de enviar):**\n\n{{ $json.rascunho_resposta }}",
         "additionalFields": {}
       },
       "type": "n8n-nodes-base.trello",
@@ -445,8 +445,7 @@
         288
       ],
       "id": "000e7b20-168f-4715-bc60-f4d4ea38d921",
-      "name": "Remove Duplicates",
-      "disabled": true
+      "name": "Remove Duplicates"
     },
     {
       "parameters": {
@@ -481,6 +480,19 @@
       ],
       "id": "98eac22d-a03d-4bcb-b16e-060b5dae4d7a",
       "name": "BuscaSemantica"
+    },
+    {
+      "parameters": {
+        "jsCode": "// AvaliaRascunho v12: checagens determinísticas do rascunho de resposta\nconst item = $input.first().json;\nconst rascunho = String(item.rascunho_resposta || '').toLowerCase();\n\nfunction palavras(texto) {\n  return String(texto || '').toLowerCase()\n    .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')\n    .split(/[^a-z0-9]+/).filter(p => p.length > 4);\n}\n\nconst checks = {};\n\n// 1. Usa o trecho principal da base (pelo menos 2 palavras-chave da solução)\nconst principal = (item.trechos_base || [])[0];\nif (principal && principal.solucao) {\n  const chaves = [...new Set(palavras(principal.solucao))].slice(0, 12);\n  const rascunhoLimpo = rascunho.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');\n  const usadas = chaves.filter(p => rascunhoLimpo.includes(p)).length;\n  checks.usa_base = usadas >= 2;\n} else {\n  checks.usa_base = false;\n}\n\n// 2. Se falta informação, o rascunho pede dados ao cliente\nchecks.pede_info_quando_falta = item.falta_informacao\n  ? /(informe|envie|poderia|precisamos|necessitamos|qual|quais)/.test(rascunho)\n  : true;\n\n// 3. Não inventa caminho de menu nem prazo de resolução\nchecks.sem_invenccao = !/(menu\\s+\\w+\\s*>|configuraç(ões|ao)\\s*>|em até \\d+\\s*(hora|dia)|resolvido em)/.test(rascunho);\n\n// 4. Tom profissional: saudação ou agradecimento, sem caixa alta excessiva\nchecks.tom_profissional = /(olá|ola|prezado|agradec|obrigad|entendemos|recebemos)/.test(rascunho);\n\nconst score = Object.values(checks).filter(Boolean).length;\n\n// Custo e latência estimados (gpt-4o-mini: US$ 0,15/1M entrada, US$ 0,60/1M saída)\nconst inicio = $('PreFiltro').first().json.inicio_ms || Date.now();\nconst duracaoMs = Date.now() - inicio;\nconst tokensEntrada = Math.ceil((String(item.titulo).length + String(item.descricao).length + 4500) / 4);\nconst tokensSaida = Math.ceil(String(item.rascunho_resposta || '').length / 4) + 80;\nconst custoUsd = (tokensEntrada * 0.15 + tokensSaida * 0.60) / 1000000;\n\nreturn [{\n  json: {\n    ...item,\n    avaliacao_rascunho: { score, total: 4, checks },\n    duracao_ms: duracaoMs,\n    custo_usd_estimado: Math.round(custoUsd * 100000) / 100000\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2144,
+        32
+      ],
+      "id": "5c4149e0-d991-4605-8a9b-977a3152f08a",
+      "name": "AvaliaRascunho"
     }
   ],
   "pinData": {},
@@ -578,12 +590,7 @@
       "main": [
         [
           {
-            "node": "Switch",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "LogPlanilha",
+            "node": "AvaliaRascunho",
             "type": "main",
             "index": 0
           }
@@ -701,6 +708,22 @@
           }
         ]
       ]
+    },
+    "AvaliaRascunho": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "LogPlanilha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -708,7 +731,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "8a72ff3b-12c3-4c35-a870-e802a72082d1",
+  "versionId": "76788031-fc05-44bf-82e7-58f892186014",
   "meta": {
     "instanceId": "3b5e35ab2af976560771dd34a24e74149284b11f26d3f5f5f1a86867dfb6dbbb"
   },

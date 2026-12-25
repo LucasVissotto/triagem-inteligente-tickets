@@ -50,3 +50,13 @@ n8n (Community, self-hosted via Docker) · OpenAI gpt-4o-mini + text-embedding-3
 - **Dashboard:** 326 tickets logged at v11 publication, average confidence 0.78, 24.8% routed to review, 20.2% missing information.
 
 Portuguese version with screenshots: `README.md`. Full evaluation in `avaliacao.md`, prompts in `prompts.md`, exported workflows in `workflow.json` and `workflow-correcao-feedback.json` (credentials removed; Apps Script URL is a placeholder).
+
+### Update v12 (2026-12-25) — decision trail, draft evaluation, bigger knowledge base, cost/latency
+
+- **Decision trail on the card:** every card records which rule decided what, for audit — deterministic pre-filter signals (impact, deadline, urgent tone, short description), LLM vs. fallback classification, confidence cap applied, semantic duplicate with similarity, top RAG chunk, and why the card landed on that list. Suggested by a peer on the project post, shipped in v12.
+- **SLA in local time:** first-response deadline now formatted in `America/Sao_Paulo` instead of UTC.
+- **Deterministic draft evaluation:** new `AvaliaRascunho` node with 4 no-AI checks — draft uses the knowledge-base solution, asks for information when it's missing, doesn't invent menu paths or resolution deadlines, and keeps a professional tone. Score 0–4 on the card, in the log, and averaged on the dashboard.
+- **Knowledge base expanded:** from 8 to **24 items** (2 new per category, foreign-trade cases included). On the DUIMP-rejection test case, top-chunk similarity rose from ~0.4 to **0.75**.
+- **Cost and latency per ticket:** duration and estimated cost logged via Apps Script (`apps-script.gs`, now versioned in the repo) and summarized on the dashboard. First measurement: **draft score 4/4, 8.7s per ticket, US$ 0.00029/ticket**. Dashboard at v12 publication: **328 tickets, average confidence 0.77, 25.3% routed to review, 20.4% missing information**.
+
+Screenshots in the Portuguese `README.md` (`docs/card-trilha-decisao-1.jpg`, `docs/card-trilha-decisao-2.jpg`, `docs/fluxo-n8n-v12.jpg`, `docs/dashboard-v12.jpg`).

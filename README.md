@@ -135,3 +135,25 @@ Série de resultados: 33/40 → 35/40 (10 tickets) · 109/120 (90,8%) → 112/12
 ![Log da bateria de 50 tickets, parte 2](docs/log-bateria-50-v11-2.jpg)
 
 *Log da bateria de 50 com o prompt v11: 194/200 campos (97%).*
+
+## Atualização v12 (25/12/2026) — trilha da decisão, avaliação do rascunho, base maior e custo/latência
+
+- **Trilha da decisão no card**: cada card agora registra qual regra decidiu cada parte, para auditoria — sinais do pré-filtro determinístico (impacto, prazo, tom urgente, descrição curta), classificação por LLM ou fallback, teto de confiança aplicado, duplicado semântico com similaridade, trecho principal do RAG e por que o card foi para aquela lista. Sugestão de um colega no post do projeto, implementada na v12.
+- **SLA em horário de Brasília**: o prazo de primeira resposta no card agora sai formatado em `America/Sao_Paulo`, em vez de UTC.
+- **Avaliação determinística do rascunho**: novo nó `AvaliaRascunho` entre o `ResumoFinal` e o Switch/log, com 4 checagens sem IA — o rascunho usa a solução da base, pede informação quando falta, não inventa caminho de menu nem prazo de resolução, e mantém tom profissional. Score de 0 a 4 no card e no log; a média aparece no dashboard.
+- **Base de conhecimento ampliada**: de 8 para **24 itens** (2 novos por categoria, com casos de Comércio Exterior: DUIMP rejeitada, certificado vencido, integração Siscomex, divergência de imposto). No caso de teste DUIMP rejeitada, a similaridade do trecho principal subiu de ~0,4 para **0,75** — o trecho certo, não só o da categoria certa.
+- **Custo e latência por ticket**: duração e custo estimado (tokens aproximados × preço do gpt-4o-mini) gravados no log via Apps Script (`apps-script.gs`, agora versionado no repo) e resumidos no dashboard. Primeira medição: **score do rascunho 4/4, 8,7s por ticket, US$ 0,00029/ticket**. Dashboard na publicação da v12: **328 tickets, confiança média 0,77, 25,3% para revisão, 20,4% com falta de informação**.
+
+![Card v12 com score do rascunho e SLA em Brasília](docs/card-trilha-decisao-1.jpg)
+
+![Trilha da decisão no card](docs/card-trilha-decisao-2.jpg)
+
+*Trilha da decisão: pré-filtro, LLM, duplicado semântico a 0,85, trecho RAG a 0,75 e destino Revisar — cada regra registrada para auditoria.*
+
+![Fluxo n8n v12 completo](docs/fluxo-n8n-v12.jpg)
+
+*Fluxo v12: formulário/webhook → dedup → pré-filtro → LLM com fallback → RAG → rascunho → avaliação do rascunho → cards por prioridade + log.*
+
+![Dashboard v12 com score, duração e custo](docs/dashboard-v12.jpg)
+
+*Dashboard v12: 328 tickets, confiança média 0,77, score médio do rascunho 4/4, 8,7s e US$ 0,00029 por ticket.*
