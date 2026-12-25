@@ -249,3 +249,22 @@ Leitura: a classificação praticamente manteve o patamar da v11 (96,5% vs 97% �
 ![Log da bateria de 50 na v12 (parte 2)](docs/log-bateria-50-v12-2.jpg)
 
 *Log da bateria v12: score do rascunho, duração e custo estimado por ticket nas colunas novas.*
+
+## Bateria de 50 tickets com prompt v12 (25/12/2026)
+
+Mesma bateria reexecutada com o prompt de classificação v12 (regras derivadas dos 7 erros da bateria v12). Formulário validado como entrada no mesmo dia: ticket enviado pelo form gerou card critica com trilha da decisão, score 4/4 e SLA em horário de Brasília.
+
+| Métrica | v12 (prompt v11) | prompt v12 |
+|---|---|---|
+| Classificação (4 campos × 50) | 193/200 (96,5%) | **196/200 (98%)** |
+| Score médio do rascunho (0–4) | 3,9/4 | **3,9/4** |
+
+Erros restantes (4 campos): cadastro de usuário classificado como duvida_uso em vez de solicitacao_acesso; sentimento neutro no caso de NCM com embarque amanhã; dois casos de certificado como critica em vez de alta. Melhor placar da série: 33/40 → 35/40 · 109/120 → 112/120 → 112/120 · 181/200 → 194/200 → 193/200 → **196/200 (98%)**.
+
+![Log da bateria de 50 com prompt v12 (parte 1)](docs/log-bateria-50-v13-1.jpg)
+
+![Log da bateria de 50 com prompt v12 (parte 2)](docs/log-bateria-50-v13-2.jpg)
+
+![Card gerado a partir do formulário](docs/card-formulario-v13.jpg)
+
+*Card critica criado a partir de ticket enviado pelo formulário, com trilha da decisão e score do rascunho.*

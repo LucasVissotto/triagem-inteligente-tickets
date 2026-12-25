@@ -157,3 +157,12 @@ Série de resultados: 33/40 → 35/40 (10 tickets) · 109/120 (90,8%) → 112/12
 ![Dashboard v12 com score, duração e custo](docs/dashboard-v12.jpg)
 
 *Dashboard v12: 328 tickets, confiança média 0,77, score médio do rascunho 4/4, 8,7s e US$ 0,00029 por ticket.*
+
+## Atualização v13 (25/12/2026) — prompt v12, formulário, alerta de SLA e testes
+
+- **Prompt de classificação v12**: regras derivadas dos erros da bateria anterior (usuário bloqueado sem prazo = media; DUIMP rejeitada/Portal Único fora = critica; tela em branco = media; sentimento frustrado em consulta demorando, erro ao salvar e embarque amanhã). Bateria de 50 reexecutada: **196/200 campos (98%)**, score médio do rascunho 3,9/4 — melhor placar da série. Detalhes em `avaliacao.md`, prompt em `prompts.md`.
+- **Formulário como entrada**: Form Trigger ligado ao mesmo fluxo do webhook (título + descrição), validado com ticket real gerando card critica com trilha da decisão.
+- **Alerta de SLA** (`workflow-alerta-sla.json`): schedule de hora em hora lista os cards da lista Critica, filtra os parados há mais de 1h (SLA de primeira resposta) e comenta no card avisando o estouro.
+- **Testes do pré-filtro** (`scripts/testes-prefiltro.js`): casos fixos da lógica determinística de sinais, rodáveis fora do n8n com `node scripts/testes-prefiltro.js`.
+
+![Card gerado a partir do formulário](docs/card-formulario-v13.jpg)

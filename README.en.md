@@ -60,3 +60,12 @@ Portuguese version with screenshots: `README.md`. Full evaluation in `avaliacao.
 - **Cost and latency per ticket:** duration and estimated cost logged via Apps Script (`apps-script.gs`, now versioned in the repo) and summarized on the dashboard. On the 50-ticket battery re-run on v12 (2026-12-25): **classification 193/200 fields (96.5%), average draft score 3.9/4, average duration ~5.7s, cost ~US$ 0.00029/ticket** — details in `avaliacao.md`. Dashboard at v12 publication: **328 tickets, average confidence 0.77, 25.3% routed to review, 20.4% missing information**.
 
 Screenshots in the Portuguese `README.md` (`docs/card-trilha-decisao-1.jpg`, `docs/card-trilha-decisao-2.jpg`, `docs/fluxo-n8n-v12.jpg`, `docs/dashboard-v12.jpg`).
+
+### Update v13 (2026-12-25) — prompt v12, form entry, SLA alert, tests
+
+- **Classification prompt v12**: rules derived from the previous battery's errors (blocked user without same-day deadline = medium; rejected DUIMP / Portal Único down = critical; blank screen = medium; frustrated sentiment for slow queries, save errors and next-day shipments). 50-ticket battery rerun: **196/200 fields (98%)**, average draft score 3.9/4 — best score in the series. See `avaliacao.md` and `prompts.md`.
+- **Form as entry point**: Form Trigger wired into the same flow as the webhook (title + description), validated with a real ticket producing a critical card with the decision trail.
+- **SLA alert** (`workflow-alerta-sla.json`): hourly schedule lists cards in the Critica list, filters those idle for over 1h (first-response SLA) and posts an alert comment on the card.
+- **Pre-filter tests** (`scripts/testes-prefiltro.js`): fixed cases for the deterministic signal logic, runnable outside n8n with `node scripts/testes-prefiltro.js`.
+
+![Card created from the form](docs/card-formulario-v13.jpg)

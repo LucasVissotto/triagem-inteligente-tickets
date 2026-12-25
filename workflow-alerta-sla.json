@@ -1,0 +1,127 @@
+{
+  "name": "alerta-sla",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ec9f0e7c-f28e-4a68-90bf-9999d9a822fa",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://api.trello.com/1/lists/6b29ab9dd2823522327918fc/cards",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "trelloApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "9376c786-6932-40f5-891e-a34f4d6b86d0",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "// FiltraSlaEstourado: cards da lista Critica sem movimento há mais de 1h\nconst cards = $input.first().json;\nconst lista = Array.isArray(cards) ? cards : [cards];\nconst agora = Date.now();\nconst LIMITE_MS = 60 * 60 * 1000; // SLA critica: 1h\n\nreturn lista\n  .filter(c => c && c.id && (agora - new Date(c.dateLastActivity).getTime()) > LIMITE_MS)\n  .map(c => ({\n    json: {\n      card_id: c.id,\n      titulo: c.name,\n      horas_parado: Math.round(((agora - new Date(c.dateLastActivity).getTime()) / 3600000) * 10) / 10,\n      url: c.url\n    }\n  }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "847232ef-7ac2-4c48-b3ec-bb04116be785",
+      "name": "FiltraSlaEstourado"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.trello.com/1/cards/{{ $json.card_id }}/actions/comments",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "trelloApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "text",
+              "value": "=Alerta SLA: card critica parado há {{ $json.horas_parado }}h (SLA de primeira resposta: 1h)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        0
+      ],
+      "id": "d415b2dc-bbba-42e0-b181-0a9d0fab41cd",
+      "name": "HTTP Request1"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "FiltraSlaEstourado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FiltraSlaEstourado": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "24ee1780-9c74-425c-9bc4-1c37750f9477",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3b5e35ab2af976560771dd34a24e74149284b11f26d3f5f5f1a86867dfb6dbbb"
+  },
+  "nodeGroups": [],
+  "id": "TcGLjZHsSNzc6Hp3",
+  "tags": []
+}
