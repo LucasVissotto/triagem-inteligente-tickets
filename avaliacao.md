@@ -228,3 +228,24 @@ Leitura: o placar caiu de 93,3% (bateria de 30) para 90,5% ao ampliar a bateria 
 Erros restantes na v11 (6 campos): prioridade alta em vez de critica em DUIMP rejeitada, Portal Único indisponível e Portal Único fora do ar; media em vez de alta em Lentidão geral; sentimento neutro em vez de frustrado em Consulta demorando e Erro ao salvar. São erros de fronteira de um degrau — nenhuma crítica verdadeira virou baixa, nenhum ticket vago virou critica.
 
 Série completa de medições: 33/40 → 35/40 (10 tickets) · 109/120 → 112/120 → 112/120 (30 tickets) · 181/200 → **194/200 (97%)** (50 tickets).
+
+## Bateria de 50 tickets na v12 (25/12/2026)
+
+Mesma bateria de 50 tickets reexecutada na v12 completa — com a base de conhecimento ampliada (8 → 24 itens), o nó `AvaliaRascunho` no fluxo e custo/latência gravados no log. Objetivo: confirmar que a classificação se mantém e medir o rascunho pela primeira vez em escala.
+
+| Métrica | v11 | v12 |
+|---|---|---|
+| Classificação (4 campos × 50) | 194/200 (97%) | **193/200 (96,5%)** |
+| Score médio do rascunho (0–4) | — | **3,9/4** |
+| Duração média por ticket | — | ~5,7s |
+| Custo estimado por ticket | — | ~US$ 0,00029 |
+
+Erros restantes na v12 (7 campos): prioridade um degrau fora do gabarito em 4 casos de fronteira e sentimento neutro em vez de frustrado em 3. Nenhuma inversão grave — o padrão de erro continua sendo fronteira, não troca de sentido.
+
+Leitura: a classificação praticamente manteve o patamar da v11 (96,5% vs 97% — um campo de diferença, dentro da oscilação normal de modelo probabilístico) mesmo com a base maior e o fluxo mais longo. O ganho da v12 não é placar de classificação: é o rascunho agora medido (3,9/4 nas 4 checagens determinísticas) e o custo/latência visíveis por ticket.
+
+![Log da bateria de 50 na v12 (parte 1)](docs/log-bateria-50-v12-1.jpg)
+
+![Log da bateria de 50 na v12 (parte 2)](docs/log-bateria-50-v12-2.jpg)
+
+*Log da bateria v12: score do rascunho, duração e custo estimado por ticket nas colunas novas.*
