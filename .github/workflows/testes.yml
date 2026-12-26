@@ -1,0 +1,23 @@
+name: testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Testes do pré-filtro
+        run: node scripts/testes-prefiltro.js
+      - name: Validar JSONs dos workflows
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('workflow.json','utf8')); console.log('workflow.json OK')"
+          node -e "JSON.parse(require('fs').readFileSync('workflow-alerta-sla.json','utf8')); console.log('workflow-alerta-sla.json OK')"
+          node -e "JSON.parse(require('fs').readFileSync('workflow-correcao-feedback.json','utf8')); console.log('workflow-correcao-feedback.json OK')"
