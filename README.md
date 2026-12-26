@@ -55,6 +55,7 @@ Principais achados:
 - `workflow.json` — fluxo exportado do n8n (sem credenciais; para rodar, conecte suas próprias contas de OpenAI e Trello e aponte para a sua planilha)
 - `avaliacao.md` — bateria de tickets, gabarito e resultados por versão do prompt
 - `prompts.md` — prompts de classificação e de rascunho, com o histórico de calibração
+- [`docs/resumo-completo.md`](docs/resumo-completo.md) — documentação técnica completa do projeto: arquitetura, cada nó do fluxo, códigos e prompts explicados, avaliações e evolução v1→v14, com prints
 
 ## Limitações e próximos passos
 

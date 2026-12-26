@@ -85,3 +85,7 @@ Screenshots in the Portuguese `README.md` (`docs/card-trilha-decisao-1.jpg`, `do
 ![Card created from email](docs/card-email-v14.jpg)
 
 ![Board with automatic SLA alert comment](docs/quadro-alerta-sla-v14.jpg)
+
+### Documentation
+
+Full technical write-up (in Portuguese): [`docs/resumo-completo.md`](docs/resumo-completo.md) — architecture, every node in the flow, code and prompts explained, evaluations and the v1→v14 evolution, with screenshots.
