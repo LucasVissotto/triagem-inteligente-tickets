@@ -73,3 +73,15 @@ Screenshots in the Portuguese `README.md` (`docs/card-trilha-decisao-1.jpg`, `do
 - **Pre-filter tests** (`scripts/testes-prefiltro.js`): fixed cases for the deterministic signal logic, runnable outside n8n with `node scripts/testes-prefiltro.js`.
 
 ![Card created from the form](docs/card-formulario-v13.jpg)
+
+## v14 update (2026-12-25) — email intake, attachment, per-team metrics and validated SLA alert
+
+- **Email intake (IMAP)**: third entry point, alongside the form and webhook. Subject becomes the title, body becomes the description; the pre-filter reads `subject`/`text` in addition to the form fields. Validated with a real email producing a critical card with decision trail and 4/4 draft score.
+- **Form attachment**: optional file field; the attachment name is recorded on the card (the binary does not survive the Code nodes, so the file name is what gets registered).
+- **Classification prompt v13**: rules from the remaining battery errors. 50-ticket battery: **195/200 fields (97.5%)**, draft score 3.9/4. Series: 194 → 193 → 196 → 195, stable around 97–98% (see `avaliacao.md`).
+- **Per-team and correction metrics on the dashboard**: volume per responsible team (via category) and analyst corrections per field — the feedback loop showing which field the model gets wrong most.
+- **SLA alert validated**: the `alerta-sla` workflow automatically commented on a critical card idle for over 1h, with no manual intervention.
+
+![Card created from email](docs/card-email-v14.jpg)
+
+![Board with automatic SLA alert comment](docs/quadro-alerta-sla-v14.jpg)

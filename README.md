@@ -170,3 +170,15 @@ Série de resultados: 33/40 → 35/40 (10 tickets) · 109/120 (90,8%) → 112/12
 - **Testes do pré-filtro** (`scripts/testes-prefiltro.js`): casos fixos da lógica determinística de sinais, rodáveis fora do n8n com `node scripts/testes-prefiltro.js`.
 
 ![Card gerado a partir do formulário](docs/card-formulario-v13.jpg)
+
+## Atualização v14 (25/12/2026) — entrada por e-mail, anexo, métricas por equipe e alerta de SLA validado
+
+- **Entrada por e-mail (IMAP)**: terceira entrada do fluxo, junto com formulário e webhook. Assunto vira título, corpo vira descrição; o pré-filtro lê `subject`/`text` além dos campos do formulário. Validado com e-mail real gerando card critica com trilha da decisão e score 4/4.
+- **Anexo no formulário**: campo de arquivo opcional; o nome do anexo é registrado no card (o binário não atravessa os nós Code do fluxo, então o registro é o nome do arquivo).
+- **Prompt de classificação v13**: regras dos erros restantes da bateria anterior. Bateria de 50: **195/200 campos (97,5%)**, score do rascunho 3,9/4. Série: 194 → 193 → 196 → 195, patamar estável em ~97–98% (detalhe em `avaliacao.md`).
+- **Métricas por equipe e correções no dashboard**: volume por equipe responsável (via categoria) e correções do analista por campo — o loop de feedback mostrando qual campo o modelo mais erra.
+- **Alerta de SLA validado**: o workflow `alerta-sla` comentou automaticamente no card critica parado há mais de 1h, sem intervenção manual.
+
+![Card gerado a partir de e-mail](docs/card-email-v14.jpg)
+
+![Quadro com comentário automático de alerta de SLA](docs/quadro-alerta-sla-v14.jpg)

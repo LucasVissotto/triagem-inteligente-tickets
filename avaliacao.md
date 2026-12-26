@@ -268,3 +268,21 @@ Erros restantes (4 campos): cadastro de usuário classificado como duvida_uso em
 ![Card gerado a partir do formulário](docs/card-formulario-v13.jpg)
 
 *Card critica criado a partir de ticket enviado pelo formulário, com trilha da decisão e score do rascunho.*
+
+## Bateria de 50 tickets com prompt v13 (25/12/2026)
+
+Mesma bateria reexecutada com o prompt de classificação v13. Resultado: **195/200 campos (97,5%)**, score médio do rascunho 3,9/4. Cadastro de usuário e certificado digital foram corrigidos; oscilaram três prioridades de fronteira novas (consulta demorando e webservice lento como alta, lentidão geral como media), além de sentimento neutro no NCM e certificado de origem como critica.
+
+Série completa da bateria de 50: 181/200 (prompt v10) → 194/200 (v11) → 193/200 (v12) → 196/200 (prompt v12) → **195/200 (prompt v13)**. A leitura honesta: o patamar estabilizou em ~97–98%, e a variação de ±3 campos entre execuções é oscilação normal de modelo probabilístico, não regressão.
+
+![Log da bateria de 50 com prompt v13 (parte 1)](docs/log-bateria-50-v14-1.jpg)
+
+![Log da bateria de 50 com prompt v13 (parte 2)](docs/log-bateria-50-v14-2.jpg)
+
+![Card gerado a partir de e-mail](docs/card-email-v14.jpg)
+
+*Card critica criado a partir de ticket recebido por e-mail (IMAP), com trilha da decisão e score 4/4.*
+
+![Quadro com alerta de SLA](docs/quadro-alerta-sla-v14.jpg)
+
+*Quadro após a bateria: o card critica parado recebeu comentário automático do workflow de alerta de SLA.*
