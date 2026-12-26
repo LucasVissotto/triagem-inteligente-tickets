@@ -1,5 +1,9 @@
 # Smart ticket triage with n8n + LLM
 
+[![testes](https://github.com/LucasVissotto/triagem-inteligente-tickets/actions/workflows/testes.yml/badge.svg)](https://github.com/LucasVissotto/triagem-inteligente-tickets/actions/workflows/testes.yml)
+
+**CI:** GitHub Actions runs the pre-filter tests (`scripts/testes-prefiltro.js`) and validates the workflow JSONs on every push/pull request to `main`.
+
 **Smart ticket triage with n8n + LLM** — a personal project that automates the first pass of B2B technical support triage, built and evaluated end to end.
 
 ### How it works

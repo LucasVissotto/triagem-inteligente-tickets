@@ -1,5 +1,9 @@
 # Triagem inteligente de tickets de suporte
 
+[![testes](https://github.com/LucasVissotto/triagem-inteligente-tickets/actions/workflows/testes.yml/badge.svg)](https://github.com/LucasVissotto/triagem-inteligente-tickets/actions/workflows/testes.yml)
+
+**CI:** GitHub Actions roda os testes do pré-filtro (`scripts/testes-prefiltro.js`) e valida os JSONs dos workflows a cada push/pull request na `main`.
+
 > **English summary** — Hands-on AI automation project built with n8n and an LLM (OpenAI gpt-4o-mini): a support ticket comes in through a form, gets classified into structured JSON (category, priority, sentiment, likely cause, missing-information flag), is matched against a knowledge base, gets a draft reply written by a second LLM, and lands as a Trello card routed by priority for the analyst to review. The classifier was evaluated on a 10-ticket test set with ground truth across three prompt versions: priority accuracy went from 7/10 to 10/10 after turning each error into a calibration rule (for example, urgent tone without described impact is not critical priority). Full evaluation, prompts and the exported workflow are in this repository. Built by a B2B technical support analyst moving into applied AI and prompt engineering.
 
 Projeto prático de automação com IA: um fluxo no n8n que recebe um ticket de suporte, classifica com LLM, consulta uma base de conhecimento, gera um rascunho de resposta e cria um card organizado no Trello para o analista revisar.

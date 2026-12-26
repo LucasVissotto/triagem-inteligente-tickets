@@ -30,3 +30,4 @@ for (const [titulo, descricao, esperado] of casos) {
   if (passou) ok++;
 }
 console.log(ok + '/' + casos.length + ' testes passaram');
+if (ok !== casos.length) process.exit(1);
